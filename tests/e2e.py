@@ -216,6 +216,66 @@ async def v40(b):
     await pg.screenshot(path=f'{OUT}/v40-cofre.png')
     await go(pg, 't/t1/hoje', 800); check('vence durante a viagem' in await pg.locator('#app').inner_text(), 'alerta de documento vencendo na viagem')
     check(not errs, '[4.0] nenhum erro de JavaScript' + (f': {errs}' if errs else '')); await ctx.close()
+
+GEO = {'catedral': (-41.17, -71.44), 'restaurante': (-41.135, -71.30), 'pañuelo': (-41.05, -71.53), 'angostura': (-40.76, -71.65), 'mitre': (-41.134, -71.306)}
+async def route_v41(r):
+    u = r.request.url; J = {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}
+    if u.startswith('https://nominatim.openstreetmap.org/'):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('q', [''])[0].lower()
+        hit = next((v for k, v in GEO.items() if k in q), None)
+        await r.fulfill(status=200, headers=J, body=json.dumps([{'lat': str(hit[0]), 'lon': str(hit[1]), 'display_name': q}] if hit else []))
+    elif 'basemaps.cartocdn.com' in u: await r.abort()
+    else: await route_v40(r)
+async def v41(b):
+    errs = []; ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block')
+    await ctx.route('**/*', route_v41); pg = await ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    REC = "Object.values(JSON.parse(localStorage['viazza:v1']).recs)"
+    await pg.goto(U); await pg.wait_for_timeout(500); await pg.fill('#welName', 'Ana'); await pg.click('[data-act=welcomeGo]'); await pg.wait_for_timeout(400)
+    await pg.click('[data-act=closeSheet]'); await go(pg, 'ajustes', 300); await pg.set_input_files('input[data-act=import]', FIX); await pg.wait_for_timeout(600)
+    await pg.evaluate("""(()=>{const D=JSON.parse(localStorage['viazza:v1']);const add=(id,time,type,title,place,dur)=>D.recs[id]={id,trip:'t1',coll:'item',date:'2031-12-26',time,type,title,place,dur,ts:Date.now()};
+      add('a1','10:00','activity','Cerro Catedral','Cerro Catedral');add('a2','10:30','food','Almoço no restaurante','Restaurante do Lago');add('a3','13:00','activity','Navegação','Puerto Pañuelo',30);add('a4','14:00','activity','Villa La Angostura','Villa La Angostura');
+      D.recs.i2.place='Rua Mitre 100';D.ui['day:t1']='2031-12-26';localStorage['viazza:v1']=JSON.stringify(D)})()""")
+    await pg.reload(); await pg.wait_for_timeout(800)
+    # alertas e preparação na aba Agora
+    await go(pg, 't/t1/hoje', 1000); txt = await pg.locator('#app').inner_text()
+    check('De olho na viagem' in txt and 'Horários se sobrepõem' in txt, 'alerta de conflito de horário na aba Agora')
+    check(await pg.locator('.prep').count() == 1, 'índice de preparação antes da viagem')
+    p0 = await pg.locator('.prep .pv').inner_text(); await pg.click('.prep'); await pg.wait_for_timeout(400)
+    check(await pg.locator('#sheet .prow').count() == 8, 'detalhe da preparação com 8 itens')
+    await pg.click('#sheet [data-k=seguro]'); await pg.wait_for_timeout(400)
+    check('seguro' in await pg.evaluate(f"{REC}.find(x=>x.id==='t1').prepNA.join()"), 'marcar seguro como não se aplica')
+    await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400); p1 = await pg.locator('.prep .pv').inner_text()
+    check(int(p1[:-1]) > int(p0[:-1]), f'índice sobe ao tirar o que não se aplica ({p0} → {p1})')
+    await pg.screenshot(path=f'{OUT}/v41-agora.png')
+    # roteiro: alertas nos itens
+    await go(pg, 't/t1/plano', 600)
+    check(await pg.locator('.tli[data-id=a1] .warnl').count() == 1, 'item em conflito marcado no roteiro')
+    await pg.locator('.tli[data-id=a1] [data-act=openItem]').click(); await pg.wait_for_timeout(400)
+    check(await pg.locator('#sheet .ivwarn').count() >= 1, 'cartão do item explica o conflito'); await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400)
+    # mapa
+    await pg.click('[data-act=pview][data-v=map]'); await pg.wait_for_timeout(7500)
+    check(await pg.locator('#pmap .vm-pin').count() == 5, 'mapa com os 4 lugares do dia e a hospedagem')
+    pts = await pg.evaluate("(document.querySelector('#pmap polyline')||{getAttribute:()=>''}).getAttribute('points')||''")
+    check(len(pts.split()) == 4, 'linha com a sequência do dia')
+    check(await pg.locator('.mgap').count() == 3 and 'linha reta' in await pg.locator('.mgap').first.inner_text(), 'distância em linha reta entre os pontos')
+    href = await pg.locator('a[href*="google.com/maps/dir"]').get_attribute('href'); check(href.count(',') == 4, 'rota do dia no Google Maps com 4 paradas')
+    await pg.locator('#pmap .vm-pin[data-id=a3]').click(); await pg.wait_for_timeout(400)
+    check('Navegação' in await pg.locator('#mcard').inner_text() and await pg.locator('.mrow.on[data-id=a3]').count() == 1, 'tocar no pin mostra o item e destaca na lista')
+    await pg.screenshot(path=f'{OUT}/v41-mapa.png')
+    a = await pg.evaluate(f"{REC}.find(x=>x.id==='a1')"); check(a.get('geoS') == 'auto' and abs(a['lat'] + 41.17) < .01, 'endereço virou coordenada automaticamente')
+    await go(pg, 't/t1/hoje', 800)
+    await pg.evaluate("document.querySelector('[data-act=intelAll]')&&document.querySelector('[data-act=intelAll]').click()"); await pg.wait_for_timeout(400)
+    check(await pg.locator('#sheet.on').count() == 1 and 'linha reta' in await pg.locator('#sheet').inner_text(), 'lista completa traz o deslocamento apertado (em linha reta)'); await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400)
+    # viagem toda e marcar no mapa
+    await go(pg, 't/t1/plano', 600); await pg.click('[data-act=mscope][data-v=all]'); await pg.wait_for_timeout(1500)
+    check(await pg.locator('#pmap .vm-pin').count() == 5, 'viagem toda no mapa')
+    await pg.locator('.mrow[data-id=i1] [data-act=pickMap]').click(); await pg.wait_for_timeout(900)
+    bb = await pg.locator('#smap').bounding_box(); await pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); await pg.wait_for_timeout(500)
+    await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(600)
+    check(await pg.evaluate(f"{REC}.find(x=>x.id==='i1').geoS") == 'manual', 'marcar o local tocando no mapa')
+    check(not errs, '[4.1] nenhum erro de JavaScript' + (f': {errs}' if errs else '')); await ctx.close()
 async def main():
     from PIL import Image, ImageDraw
     im = Image.new('RGB', (1920, 1280), (70, 130, 180)); d = ImageDraw.Draw(im); d.rectangle((0, 760, 1920, 1280), fill=(40, 90, 60)); d.polygon([(200, 760), (700, 250), (1200, 760)], fill=(200, 210, 220)); im.save(HERO, 'JPEG', quality=80)
@@ -301,6 +361,7 @@ async def main():
             await ctx.close()
         await novidades(b)
         await v40(b)
+        await v41(b)
         await b.close()
     gas.terminate()
     print(f"\n{'TUDO CERTO' if not FAIL else str(len(FAIL)) + ' FALHA(S)'}"); sys.exit(1 if FAIL else 0)

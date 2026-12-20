@@ -27,4 +27,29 @@ e = R.parseExpense('ingresso teleférico 30 mil', cats, 'ARS'); ok(e.v === 30000
 e = R.parseExpense('lembrancinhas US$ 40', cats, 'ARS'); ok(e.v === 40 && e.cur === 'USD' && e.cat === 'compras', 'dólares');
 e = R.parseExpense('1.234,50', cats); ok(e.v === 1234.5, 'valor com milhar e vírgula');
 ok(isNaN(R.parseExpense('jantar', cats).v), 'sem valor fica vazio');
+// inteligência da viagem
+const I = [
+  { id: 'f', date: '2031-12-24', time: '14:50', type: 'flight', title: 'Voo para Bariloche', code: 'AB12' },
+  { id: 'c', date: '2031-12-24', time: '16:00', type: 'car', title: 'Retirar carro' },
+  { id: 'a', date: '2031-12-26', time: '10:00', type: 'activity', title: 'Cerro Catedral', lat: -41.17, lon: -71.44 },
+  { id: 'b', date: '2031-12-26', time: '10:30', type: 'food', title: 'Almoço' },
+  { id: 'd', date: '2031-12-26', time: '13:00', type: 'activity', title: 'Navegação Isla Victoria', lat: -41.05, lon: -71.55, dur: 30 },
+  { id: 'e', date: '2031-12-26', time: '14:00', type: 'activity', title: 'Villa La Angostura', lat: -40.76, lon: -71.65 },
+  { id: 's', date: '2031-12-25', time: '16:00', type: 'stay', title: 'Apartamento', status: 'pend' }
+];
+const A = R.analyze(I, { start: '2031-12-24', end: '2032-01-01', wx: { '2031-12-26': { pop: 80 } }, budget: [{ name: 'Alimentação', budget: 100, spent: 150 }] });
+const kinds = A.map(x => x.kind);
+ok(A[0].kind === 'conflito' && A[0].ids.join() === 'a,b', 'conflito de horário vem primeiro');
+ok(kinds.includes('voo') && A.find(x => x.kind === 'voo').ids.join() === 'f,c', 'pouco tempo depois do voo');
+ok(kinds.includes('distancia') && A.find(x => x.kind === 'distancia').ids.join() === 'd,e', 'deslocamento longo com pouco tempo (em linha reta)');
+ok(kinds.includes('chuva') && kinds.includes('pendente') && kinds.includes('orcamento') && kinds.includes('hospedagem'), 'chuva, pendência, orçamento e noite sem hospedagem');
+ok(A.filter(x => x.kind === 'semcodigo').map(x => x.ids[0]).sort().join() === 'c,s', 'reservas sem código');
+ok(Math.abs(R.km({ lat: -41.13, lon: -71.31 }, { lat: -34.6, lon: -58.38 }) - 1345) < 10, 'distância em linha reta Bariloche–Buenos Aires');
+let P = R.prep({ items: I, checks: { done: 5, total: 10 }, docs: 1, persons: 2 });
+ok(P.pct > 30 && P.pct < 80 && P.parts.length === 8, 'preparação parcial: ' + P.pct + '%');
+const P2 = R.prep({ items: I, checks: { done: 5, total: 10 }, docs: 1, persons: 2, na: ['seguro', 'docs'] });
+ok(P2.pct > P.pct && P2.parts.find(p => p.k === 'seguro').na, 'marcar como não se aplica muda o índice');
+ok(R.prep({ items: [], na: ['voos', 'hosp', 'docs', 'seguro', 'transp', 'passeios', 'malas', 'pend'] }).pct === 100, 'tudo não aplicável = 100%');
+ok(!R.analyze([{ id: 'v', date: '2031-12-24', time: '14:50', type: 'flight', title: 'Voo → Buenos Aires (Aeroparque)', code: 'X' }], { wx: { '2031-12-24': { pop: 90 } } }).some(x => x.kind === 'chuva'), 'Aeroparque não conta como passeio ao ar livre');
+ok(R.analyze([{ id: 'p', date: '2031-12-24', time: '10:00', type: 'activity', title: 'Parque Nacional' }], { wx: { '2031-12-24': { pop: 90 } } }).some(x => x.kind === 'chuva'), 'passeio no parque com chuva gera alerta');
 if (fail) { console.log(`\n${fail} FALHA(S)`); process.exit(1); } else console.log('\nregras: tudo certo');
