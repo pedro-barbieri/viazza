@@ -115,6 +115,107 @@ async def novidades(b):
     check('Kyoto' in await pg.locator('.group').filter(has_text='Kyoto').first.inner_text(), 'lista Quero conhecer')
     await pg.wait_for_timeout(800); await pg.screenshot(path=f'{OUT}/v33-mundo.png')
     check(not errs, '[novidades] nenhum erro de JavaScript' + (f': {errs}' if errs else '')); await ctx.close()
+
+async def route_v40(r):
+    u = r.request.url; J = {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}
+    if u.startswith('https://api.open-meteo.com/v1/forecast'):
+        import datetime
+        d0 = datetime.date(2031, 12, 24); days = [(d0 + datetime.timedelta(k)).isoformat() for k in range(16)]
+        body = {'current': {'temperature_2m': 14.2, 'weather_code': 3}, 'daily': {'time': days, 'weather_code': [61] * 16, 'temperature_2m_max': [9.4] * 16, 'temperature_2m_min': [1.2] * 16, 'precipitation_probability_max': [70] * 16, 'uv_index_max': [7.5] * 16}}
+        await r.fulfill(status=200, headers=J, body=json.dumps(body))
+    elif u.startswith('https://geocoding-api.open-meteo.com/'):
+        await r.fulfill(status=200, headers=J, body=json.dumps({'results': [{'latitude': -41.13, 'longitude': -71.31, 'country': 'Argentina', 'country_code': 'AR', 'name': 'Bariloche'}]}))
+    else: await route_wiki(r)
+async def v40(b):
+    errs = []; ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block')
+    await ctx.route('**/*', route_v40); pg = await ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    REC = "Object.values(JSON.parse(localStorage['viazza:v1']).recs)"
+    await pg.goto(U); await pg.wait_for_timeout(500); await pg.fill('#welName', 'Ana'); await pg.click('[data-act=welcomeGo]'); await pg.wait_for_timeout(400)
+    await pg.click('[data-act=closeSheet]'); await go(pg, 'ajustes', 300); await pg.set_input_files('input[data-act=import]', FIX); await pg.wait_for_timeout(600)
+    # roteiro com clima por dia
+    await go(pg, 't/t1/plano', 1200); await pg.click('.seg [data-d="2031-12-26"]'); await pg.wait_for_timeout(500)
+    for q in ['Passeio no Cerro Catedral 10h', 'almoço na Colonia Suiza 13h', 'Navegação Isla Victoria 16h']:
+        await pg.fill('.qadd input', q); await pg.press('.qadd input', 'Enter'); await pg.wait_for_timeout(350)
+    check(await pg.locator('.tl .tli').count() == 3, 'três itens no dia 26')
+    check('9°' in await pg.locator('.dayhead .dwx').inner_text() and '70%' in await pg.locator('.dayhead .dwx').inner_text(), 'previsão do dia no topo do roteiro')
+    check(await pg.locator('.seg .sw svg').count() >= 9, 'clima em cada dia do seletor')
+    check('Casaco' in await pg.locator('.dayhead .dwear').inner_text(), 'sugestão de roupa para o dia')
+    check('Capa de chuva' in await pg.locator('.tli').first.inner_text(), 'passeio mostra o que levar')
+    check('Fraunces' in await pg.evaluate("getComputedStyle(document.querySelector('.ltitle')).fontFamily"), 'fonte de títulos de viagem')
+    await pg.screenshot(path=f'{OUT}/v40-roteiro.png')
+    # cartão do item
+    await pg.locator('.tli [data-act=openItem]').first.click(); await pg.wait_for_timeout(500)
+    check(await pg.locator('#sheet .iv').count() == 1 and await pg.locator('#sheet .ivacts button').count() == 4, 'tocar no item abre o cartão de detalhes')
+    check(await pg.locator('#sheet .wearbox').count() == 1 and 'previsão' in await pg.locator('#sheet .wearbox .note').inner_text(), 'o que vestir e levar com a fonte')
+    pdf = os.path.join(OUT, 'voucher-teste.pdf'); open(pdf, 'wb').write(b'%PDF-1.4\n% teste\n')
+    await pg.set_input_files('#sheet input[data-act=anxAdd]', pdf); await pg.wait_for_timeout(700)
+    check('voucher-teste.pdf' in await pg.locator('#anx').inner_text(), 'anexar voucher ao item')
+    await pg.screenshot(path=f'{OUT}/v40-item.png')
+    await pg.click('#sheet [data-act=markDone]'); await pg.wait_for_timeout(500)
+    check(await pg.locator('.tli.done').count() == 1, 'marcar como feito pelo cartão')
+    await pg.click('.tact'); await pg.wait_for_timeout(400); check(await pg.locator('.tli.done').count() == 0, 'desfazer o feito')
+    # arrastar para baixo: muda o horário
+    rows = pg.locator('.tl .tli'); first = await rows.nth(0).get_attribute('data-id'); bb = await rows.nth(0).bounding_box(); lb = await rows.nth(2).bounding_box()
+    await pg.mouse.move(bb['x'] + 120, bb['y'] + bb['height'] / 2); await pg.mouse.down(); await pg.wait_for_timeout(450)
+    for k in range(1, 13): await pg.mouse.move(bb['x'] + 120, bb['y'] + bb['height'] / 2 + (lb['y'] + lb['height'] * .8 - bb['y'] - bb['height'] / 2) * k / 12); await pg.wait_for_timeout(25)
+    await pg.mouse.up(); await pg.wait_for_timeout(600)
+    tm = await pg.evaluate(f"{REC}.find(x=>x.id==='{first}').time")
+    check(tm == '17:00', f'arrastar para baixo muda o horário (10:00 → {tm})')
+    check(await pg.locator('#sheet.on').count() == 0, 'soltar não abre o cartão sem querer')
+    await pg.click('.tact'); await pg.wait_for_timeout(400); check(await pg.evaluate(f"{REC}.find(x=>x.id==='{first}').time") == '10:00', 'desfazer a mudança de horário')
+    # arrastar até outro dia
+    bb = await pg.locator('.tl .tli').nth(0).bounding_box(); cb = await pg.locator('.seg [data-d="2031-12-27"]').bounding_box()
+    await pg.mouse.move(bb['x'] + 120, bb['y'] + bb['height'] / 2); await pg.mouse.down(); await pg.wait_for_timeout(450)
+    for k in range(1, 13): await pg.mouse.move(bb['x'] + 120 + (cb['x'] + cb['width'] / 2 - bb['x'] - 120) * k / 12, bb['y'] + bb['height'] / 2 + (cb['y'] + cb['height'] / 2 - bb['y'] - bb['height'] / 2) * k / 12); await pg.wait_for_timeout(25)
+    await pg.mouse.up(); await pg.wait_for_timeout(600)
+    check(await pg.evaluate(f"{REC}.find(x=>x.id==='{first}').date") == '2031-12-27', 'soltar sobre outro dia muda o dia')
+    # mudar de dia pelo cartão
+    await pg.click('.seg [data-d="2031-12-27"]'); await pg.wait_for_timeout(400); await pg.locator('.tli [data-act=openItem]').first.click(); await pg.wait_for_timeout(400)
+    await pg.click('#sheet .mvdays [data-d="2031-12-28"]'); await pg.wait_for_timeout(500)
+    check(await pg.evaluate(f"{REC}.find(x=>x.id==='{first}').date") == '2031-12-28', 'mudar de dia pelo cartão')
+    # gastos
+    await go(pg, 't/t1/gastos'); await pg.click('.xbig'); await pg.wait_for_timeout(450)
+    await pg.fill('#xv', '45.000'); await pg.wait_for_timeout(150)
+    check('R$' in await pg.locator('#xconv').inner_text(), 'conversão aparece enquanto digita')
+    await pg.click('#sheet .xcats [data-v=outros]'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(500)
+    e = await pg.evaluate(f"(()=>{{const e={REC}.find(x=>x.coll==='exp');return e&&[e.v,e.cur,e.cat,e.desc]}})()")
+    check(e == [45000, 'ARS', 'outros', 'Outros'], f'lançar só com valor e categoria: {e}')
+    await pg.fill('form[data-act=quickExp] input', 'táxi 8.000 pesos'); await pg.press('form[data-act=quickExp] input', 'Enter'); await pg.wait_for_timeout(500)
+    check(await pg.evaluate(f"{REC}.filter(x=>x.coll==='exp').length") == 2, 'lançar escrevendo uma frase')
+    await pg.screenshot(path=f'{OUT}/v40-gastos.png')
+    await go(pg, 't/t1/gastos'); await pg.click('.xbig'); await pg.wait_for_timeout(400); await pg.screenshot(path=f'{OUT}/v40-novogasto.png'); await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400)
+    # carteira
+    await go(pg, 't/t1/carteira', 600)
+    check(await pg.locator('.wp').count() >= 2 and await pg.locator('.wp.big').count() == 1, 'carteira com a próxima reserva em destaque')
+    await pg.fill('[data-act=wq]', 'zztest'); await pg.wait_for_timeout(200)
+    check(await pg.locator('.wp:not(.hidden)').count() == 1, 'busca pelo código')
+    await pg.fill('[data-act=wq]', 'nada assim'); await pg.wait_for_timeout(200); check(await pg.locator('.wnone:not(.hidden)').count() == 1, 'busca sem resultado avisa')
+    await pg.fill('[data-act=wq]', ''); await pg.click('.wfil [data-f=stay]'); await pg.wait_for_timeout(400); check(await pg.locator('.wp').count() == 1, 'filtro por hospedagem')
+    await pg.click('.wfil [data-f=all]'); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/v40-carteira.png')
+    # cofre
+    await pg.click('.cofre-e'); await pg.wait_for_timeout(500); await pg.click('[data-act=cofreSetup]'); await pg.wait_for_timeout(400)
+    await pg.fill('#sheet [name=p1]', 'segredo123'); await pg.fill('#sheet [name=p2]', 'segredo123'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(1500)
+    check(await pg.locator('[data-act=cofreAdd]').count() == 1, 'criar o cofre com senha')
+    await pg.click('[data-act=cofreAdd]'); await pg.wait_for_timeout(400)
+    await pg.select_option('#sheet [name=ctype]', 'Passaporte'); await pg.select_option('#sheet [name=cperson]', 'Ana Teste'); await pg.fill('#sheet [name=cnum]', 'XX9988776'); await pg.fill('#sheet [name=cexp]', '2031-12-28')
+    await pg.set_input_files('#sheet [name=cfiles]', HERO); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(1500)
+    check(await pg.locator('[data-act=cofreDoc]').count() == 1, 'documento guardado no cofre')
+    raw = await pg.evaluate("new Promise(r=>{const q=indexedDB.open('viazza-cofre');q.onsuccess=()=>{const t=q.result.transaction('docs').objectStore('docs').getAll();t.onsuccess=()=>r(JSON.stringify(t.result))}})")
+    check('XX9988776' not in raw and 'Ana Teste' in raw and len(raw) > 2000, 'número e foto ficam criptografados no aparelho')
+    check('XX9988776' not in await pg.evaluate("localStorage['viazza:v1']"), 'documento não vai para os dados sincronizados')
+    await pg.click('[data-act=cofreDoc]'); await pg.wait_for_timeout(1200)
+    check('XX9988776' in await pg.locator('#sheet').inner_text() and await pg.locator('#sheet .cdocs img').count() == 1, 'abrir o documento com o cofre aberto')
+    await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400); await pg.click('[data-act=cofreLock]'); await pg.wait_for_timeout(400)
+    check(await pg.locator('[data-act=cofreOpen]').count() == 1, 'fechar o cofre')
+    await pg.click('[data-act=cofreOpen]'); await pg.wait_for_timeout(300); await pg.fill('#sheet [name=p1]', 'errada1'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(1500)
+    check(await pg.locator('#sheet.on').count() == 1 and 'incorreta' in await pg.locator('.toast').last.inner_text(), 'senha errada não abre')
+    await pg.fill('#sheet [name=p1]', 'segredo123'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(1500)
+    check(await pg.locator('[data-act=cofreDoc]').count() == 1, 'senha certa abre')
+    await pg.screenshot(path=f'{OUT}/v40-cofre.png')
+    await go(pg, 't/t1/hoje', 800); check('vence durante a viagem' in await pg.locator('#app').inner_text(), 'alerta de documento vencendo na viagem')
+    check(not errs, '[4.0] nenhum erro de JavaScript' + (f': {errs}' if errs else '')); await ctx.close()
 async def main():
     from PIL import Image, ImageDraw
     im = Image.new('RGB', (1920, 1280), (70, 130, 180)); d = ImageDraw.Draw(im); d.rectangle((0, 760, 1920, 1280), fill=(40, 90, 60)); d.polygon([(200, 760), (700, 250), (1200, 760)], fill=(200, 210, 220)); im.save(HERO, 'JPEG', quality=80)
@@ -199,6 +300,7 @@ async def main():
             check(not errs and not logged, f'[{tag}] nenhum erro de JavaScript' + (f': {errs + logged}' if errs or logged else ''))
             await ctx.close()
         await novidades(b)
+        await v40(b)
         await b.close()
     gas.terminate()
     print(f"\n{'TUDO CERTO' if not FAIL else str(len(FAIL)) + ' FALHA(S)'}"); sys.exit(1 if FAIL else 0)

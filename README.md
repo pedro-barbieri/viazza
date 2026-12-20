@@ -77,3 +77,13 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 - **Foto das Memórias em alta.** A capa escolhida das suas fotos agora carrega a versão completa, não a miniatura.
 - **Menu:** Agora · Roteiro · + · Carteira · Gastos. O + mostra as ações na ordem certa para antes, durante e depois da viagem. A Carteira junta reservas, como pagar, documentos, viajantes e informações úteis. Malas, Memórias, Viajantes e Ajustes ficam no painel Organizar da aba Agora.
 - Pins do globo: vermelho (visitados), âmbar (próximas) e violeta (quero conhecer).
+
+## Versão 4.0: roteiro vivo, carteira, cofre de documentos e gastos rápidos
+- **Roteiro:** previsão do tempo em cada dia (até 16 dias antes, com aviso quando é longo prazo) e sugestão do que vestir e levar no dia e em cada passeio.
+- **Cartão do item:** tocar num item abre detalhes com código para copiar, mapa, anotações, o que vestir e levar, anexos, Feito, Editar, Duplicar, Lembrete (arquivo de calendário com alarmes) e mudar de dia. Itens que já passaram pedem confirmação de que foram feitos; o próximo compromisso aparece em destaque na aba Agora.
+- **Arrastar:** segure um item e arraste para cima ou para baixo para mudar o horário; solte sobre outro dia no topo, ou leve até a borda da tela, para trocar de dia. Sempre com Desfazer.
+- **Carteira:** busca por código, voo, hotel ou lugar; filtros; a próxima reserva em destaque; o voucher importado fica anexado ao item (só neste aparelho).
+- **Cofre de documentos:** passaportes, RG, seguro e autorizações ficam só neste aparelho, criptografados com AES-256 e uma senha sua; não vão para a planilha, o Drive nem o GitHub. Avisos quando um documento vence antes, durante ou até 6 meses depois da viagem.
+- **Gastos:** lançar com valor, moeda e categoria em poucos toques, ou escrevendo uma frase ("táxi 8.000 pesos").
+- **Fontes:** Fraunces nos títulos e Manrope no texto.
+- **Código:** regras de negócio em `js/regras.js` (testadas em `tests/regras.test.cjs`) e cofre em `js/cofre.js`, separados do arquivo principal.
