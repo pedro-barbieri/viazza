@@ -91,6 +91,6 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 ## Versão 4.1: mapa do roteiro e inteligência da viagem
 - **Mapa no Roteiro (Lista | Mapa):** pins numerados na ordem do dia, linha com a sequência, hospedagem como base do dia, distância em linha reta entre os pontos, "Viagem toda" e rota do dia no Google Maps (tempos reais de deslocamento ficam com o Google ou a Apple; o Viazza não inventa tempos). Tocar no pin mostra o item; tocar no item centraliza o pin.
 - **Endereço vira ponto no mapa sozinho** (busca do OpenStreetMap/Nominatim, uma consulta por segundo, resultado guardado no item). Dá para corrigir ou marcar tocando no mapa, ou buscando um endereço.
-- **Mapa próprio e leve** (`js/mapa.js`): mapa base CARTO Voyager com dados © OpenStreetMap, arrastar, pinça, zoom e pins; sem bibliotecas externas.
+- **Mapa próprio e leve** (`js/mapa.js`): mapa base do OpenStreetMap (com o crédito exigido), arrastar, pinça, zoom e pins; sem bibliotecas externas.
 - **De olho na viagem:** horários que se sobrepõem, pouco tempo depois de um voo, deslocamento longo com pouco tempo, chuva prevista em dia de passeio ao ar livre, reservas pendentes ou sem código, noite sem hospedagem e categoria acima do orçamento. Aparece na aba Agora, no item do roteiro e no cartão do item.
 - **Índice de preparação:** pondera passagens, hospedagem e documentos mais que passeios; cada parte pode ser marcada como "não se aplica".

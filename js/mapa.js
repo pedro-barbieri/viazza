@@ -1,10 +1,10 @@
-/* Viazza · mapa leve (sem bibliotecas): mapa base em blocos (CARTO Voyager, dados © OpenStreetMap),
+/* Viazza · mapa leve (sem bibliotecas): mapa base em blocos do OpenStreetMap (tile.openstreetmap.org, com crédito),
    arrastar, pinça, roda do mouse, toque duplo, pins numerados e linha da sequência do dia.
    ViazzaMapa.create(el, {center:[lat,lon], zoom, onPick(id), onTap(lat,lon)}) */
 (function (root) {
   'use strict';
   const TILE = 256, MINZ = 2, MAXZ = 19;
-  const URL_T = (z, x, y) => `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}${(root.devicePixelRatio || 1) > 1 ? '@2x' : ''}.png`;
+  const URL_T = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
   const clampLat = l => Math.max(-85.05, Math.min(85.05, l));
   const proj = (lat, lon) => { const s = Math.sin(clampLat(lat) * Math.PI / 180); return [(lon + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
   const unproj = (x, y) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, x * 360 - 180];
@@ -12,7 +12,7 @@
 
   function create(el, opt) {
     opt = opt || {};
-    el.classList.add('vmap'); el.innerHTML = '<div class="vm-t"></div><svg class="vm-r"></svg><div class="vm-m"></div><div class="vm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div><div class="vm-z"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button></div>';
+    el.classList.add('vmap'); el.innerHTML = '<div class="vm-t"></div><svg class="vm-r"></svg><div class="vm-m"></div><div class="vm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores do OpenStreetMap</a></div><div class="vm-z"><button type="button" aria-label="Aproximar">+</button><button type="button" aria-label="Afastar">−</button></div>';
     const tl = el.querySelector('.vm-t'), svg = el.querySelector('.vm-r'), ml = el.querySelector('.vm-m');
     let c = proj(...(opt.center || [-15, -50])), zoom = opt.zoom || 12, markers = [], route = [], tiles = new Map(), raf = 0, sel = null, dead = false;
     const W = () => el.clientWidth, H = () => el.clientHeight;

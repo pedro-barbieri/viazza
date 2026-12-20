@@ -224,7 +224,7 @@ async def route_v41(r):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('q', [''])[0].lower()
         hit = next((v for k, v in GEO.items() if k in q), None)
         await r.fulfill(status=200, headers=J, body=json.dumps([{'lat': str(hit[0]), 'lon': str(hit[1]), 'display_name': q}] if hit else []))
-    elif 'basemaps.cartocdn.com' in u: await r.abort()
+    elif 'tile.openstreetmap.org' in u: await r.abort()
     else: await route_v40(r)
 async def v41(b):
     errs = []; ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block')
