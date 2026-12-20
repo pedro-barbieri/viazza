@@ -1,7 +1,7 @@
 """Teste de ponta a ponta do Viazza: python3 tests/e2e.py
 Precisa de: playwright (pip) com Chromium, reportlab (pip) e node.
 Sobe o site e um backend com o Code.gs real localmente; falha (código 1) se algo quebrar."""
-import asyncio, functools, http.server, json, os, socket, subprocess, sys, threading, urllib.request
+import asyncio, functools, urllib.parse, http.server, json, os, socket, subprocess, sys, threading, urllib.request
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
@@ -49,16 +49,26 @@ async def page(b, scheme='light', w=390, errs=None):
     return ctx, pg
 async def go(pg, h, t=600): await pg.evaluate(f"location.hash='#/{h}'"); await pg.wait_for_timeout(t)
 
+WD = [('Q1', 'Bariloche', 'CENTRO CIVICO 38.jpg', 60, 'Q15284', 1880, 2816), ('Q2', 'Lago Nahuel Huapi', 'View from the Golf course at Llao Llao.jpg', 39, 'Q211302', 4000, 2600),
+      ('Q3', 'Aeroporto de Bariloche', 'Aerolineas at Bariloche Airport.jpg', 19, 'Q644371', 3000, 2000), ('Q4', 'Cerro Catedral', 'Cerro Catedral, Argentina.jpg', 18, 'Q8502', 2272, 1704), ('Q5', 'Dina Huapi', 'Dina Huapi 24.jpg', 7, 'Q15284', 3000, 2000)]
+def ii(title, w, h, a='Fotógrafa Teste'):
+    t = title.replace(' ', '_')
+    return {'title': f'File:{title}', 'imageinfo': [{'width': w, 'height': h, 'url': f'https://upload.wikimedia.org/x/{t}', 'thumburl': f'https://upload.wikimedia.org/wikipedia/commons/thumb/x/{t}/1920px-{t}', 'descriptionurl': f'https://commons.wikimedia.org/wiki/File:{t}', 'extmetadata': {'Artist': {'value': f'No machine-readable author provided. <a href="#">{a}</a> assumed (based on copyright claims).'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}
 async def route_wiki(r):
-    u = r.request.url
-    if u.startswith('https://commons.wikimedia.org/w/api.php'):
-        def pg(t, w, h, a): return {'title': f'File:{t}.jpg', 'imageinfo': [{'width': w, 'height': h, 'url': f'https://upload.wikimedia.org/x/{t}.jpg', 'thumburl': f'https://upload.wikimedia.org/x/thumb/1920px-{t}.jpg', 'descriptionurl': f'https://commons.wikimedia.org/wiki/File:{t}.jpg', 'extmetadata': {'Artist': {'value': f'<a href="#">{a}</a>'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}
-        body = {'query': {'pages': [pg('Mapa de Bariloche', 4000, 3000, 'X'), pg('Bariloche lago summer atardecer', 4800, 3200, 'Fotógrafa Teste'), pg('Bariloche retrato vertical', 2000, 3000, 'Y'), pg('Bariloche vista', 3000, 2000, 'Z')]}}
-        await r.fulfill(status=200, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}, body=json.dumps(body))
+    u = r.request.url; J = {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}
+    if u.startswith('https://query.wikidata.org/'):
+        body = {'results': {'bindings': [{'p': {'value': 'http://www.wikidata.org/entity/' + q}, 'pLabel': {'value': n}, 'img': {'value': 'http://commons.wikimedia.org/wiki/Special:FilePath/' + urllib.parse.quote(f)}, 'sl': {'value': str(sl)}, 'types': {'value': ty}} for q, n, f, sl, ty, w, h in WD]}}
+        await r.fulfill(status=200, headers=J, body=json.dumps(body))
+    elif u.startswith('https://commons.wikimedia.org/w/api.php'):
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+        if 'titles' in qs:
+            names = [t[5:] for t in qs['titles'][0].split('|')]; pages = [ii(f, w, h) for q, n, f, sl, ty, w, h in WD if f in names]
+        else: pages = [ii('Bariloche lago summer atardecer.jpg', 4800, 3200)]
+        await r.fulfill(status=200, headers=J, body=json.dumps({'query': {'pages': pages}}))
     elif u.startswith('https://upload.wikimedia.org/'):
         await r.fulfill(status=200, headers={'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*'}, body=open(HERO, 'rb').read())
     elif 'wikipedia.org' in u:
-        await r.fulfill(status=200, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}, body='{"query":{"pages":[]}}')
+        await r.fulfill(status=200, headers=J, body='{"query":{"pages":[]}}')
     else: await route(r)
 async def novidades(b):
     errs = []; ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block')
@@ -68,14 +78,26 @@ async def novidades(b):
     await pg.goto(U); await pg.wait_for_timeout(500); await pg.fill('#welName', 'Ana'); await pg.click('[data-act=welcomeGo]'); await pg.wait_for_timeout(400)
     await pg.click('[data-act=closeSheet]'); await go(pg, 'ajustes', 300); await pg.set_input_files('input[data-act=import]', FIX); await pg.wait_for_timeout(600)
     await go(pg, 't/t1/hoje', 2500)
-    src = await pg.evaluate("(document.querySelector('.hero img')||{}).src||''")
-    check('summer' in src, f'foto do destino escolhida pela estação (verão em dezembro no sul): {src[-50:]}')
-    check(await pg.locator('.hero .credit').inner_text() == 'Foto: Fotógrafa Teste · CC BY-SA 4.0' if src else False, 'crédito do autor e licença na foto')
-    check('Verão' in await pg.locator('.htxt .plab').inner_text(), 'estação aparece no topo')
-    check(await pg.locator('.dcard .diorama').count() == 0 and await pg.locator('.dcard.nodio').count() == 1, 'com foto real, a ilha sai da aba Agora')
-    await pg.screenshot(path=f'{OUT}/v33-agora.png'); await pg.evaluate("scrollTo(0,520)"); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/v33-agora2.png')
-    check(await pg.locator('.catgrid .cat').count() == 8, 'painel de categorias com 8 atalhos')
-    await pg.locator('.catgrid .cat').first.click(); await pg.wait_for_timeout(500)
+    src = await pg.evaluate("(document.querySelector('.hero2 img')||{}).src||''")
+    check('Llao_Llao' in src, f'foto principal é um ponto turístico famoso (Lago Nahuel Huapi): {src[-60:]}')
+    check(await pg.locator('.lmrow .lm').count() == 3, 'círculos com os lugares (sem aeroporto e sem outras cidades)')
+    check('Lago Nahuel Huapi' in await pg.locator('.hchips').inner_text(), 'nome do lugar sobre a foto')
+    check('Verão' in await pg.locator('.hmeta').inner_text(), 'estação aparece nas etiquetas')
+    check(await pg.locator('.dcard .diorama').count() == 0, 'com foto real, a ilha sai da aba Agora')
+    await pg.wait_for_timeout(800); await pg.screenshot(path=f'{OUT}/v34-agora.png')
+    await pg.locator('.lmrow .lm').nth(2).click(); await pg.wait_for_timeout(600)
+    check('Cerro_Catedral' in await pg.evaluate("document.querySelector('.hero2 img').src") and await pg.locator('.lm.on').count() == 1, 'tocar num círculo troca a foto')
+    await pg.click('[data-act=heroInfo]'); await pg.wait_for_timeout(300); check('Fotógrafa Teste' in await pg.locator('.toast').last.inner_text(), 'crédito do autor ao tocar em informações')
+    await pg.evaluate("scrollTo(0,640)"); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/v34-agora2.png')
+    await go(pg, ''); check('500px-' in await pg.evaluate("(document.querySelector('.stubphoto')||{}).src||''"), 'passe usa tamanho de miniatura aceito pelo Wikimedia')
+    await go(pg, 't/t1/hoje', 800)
+    check(await pg.locator('#tabbar a').count() == 4 and await pg.locator('#tabbar .tplus').count() == 1, 'menu novo: Agora, Roteiro, +, Carteira, Gastos')
+    await pg.click('#tabbar .tplus'); await pg.wait_for_timeout(400); check(await pg.locator('#sheet .qa').count() == 6, 'botão + abre as ações rápidas'); await pg.screenshot(path=f'{OUT}/v34-mais.png'); await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400)
+    await pg.locator('#tabbar a', has_text='Carteira').click(); await pg.wait_for_timeout(600)
+    check(await pg.locator('h1.ltitle').inner_text() == 'Carteira' and await pg.locator('a.row[href$="/mais/pagar"]').count() == 1, 'Carteira junta reservas, pagamentos e informações')
+    await go(pg, 't/t1/hoje', 500); check(await pg.locator('.catgrid.org .cat').count() == 4, 'atalhos de organização na aba Agora')
+    check(await pg.locator('.catgrid:not(.org) .cat').count() == 8, 'painel de categorias com 8 atalhos')
+    await pg.locator('.catgrid:not(.org) .cat').first.click(); await pg.wait_for_timeout(500)
     check(await pg.locator('h1.ltitle').inner_text() == 'Voos', 'categoria Voos abre a lista de voos')
     await pg.click('.nav [data-act=newItemType]'); await pg.wait_for_timeout(400); check(await pg.locator('#sheet').is_visible(), 'adicionar a partir da categoria abre o formulário'); await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400)
     await go(pg, 't/t1/plano'); await pg.fill('.qadd input', 'jantar na Cervejaria 20h ARS 30000'); await pg.press('.qadd input', 'Enter'); await pg.wait_for_timeout(500)
@@ -86,7 +108,7 @@ async def novidades(b):
     await go(pg, 't/t1/malas'); n0 = await pg.locator('input.ck').count(); await pg.click('[data-act=packSuggest]'); await pg.wait_for_timeout(500)
     check(await pg.locator('input.ck').count() > n0 + 5, 'sugestões de mala adicionadas')
     await go(pg, 't/t1/mais/viagem'); await pg.click('[data-act=pickHero]'); await pg.wait_for_timeout(600)
-    check(await pg.locator('.hpick-i').count() == 2, 'escolher foto lista só fotos boas (sem mapa e sem retrato)')
+    check(await pg.locator('.hpick-i').count() == 3, 'escolher foto lista os lugares do destino')
     await pg.locator('.hpick-i').nth(1).click(); await pg.wait_for_timeout(400)
     check(await pg.evaluate("Object.values(JSON.parse(localStorage['viazza:v1']).recs).find(x=>x.id==='t1').hero.pin===1"), 'foto escolhida fica fixa')
     await go(pg, 'mundo'); await pg.click('[data-act=newWish]'); await pg.fill('[name=wname]', 'Kyoto, Japão'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(600)

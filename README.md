@@ -70,3 +70,10 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 - **Sugestões de mala** conforme a estação, o tipo de destino e as crianças da viagem.
 - **Compartilhar e imprimir o roteiro.** Texto dia a dia para WhatsApp e versão para salvar em PDF.
 - Respeita os ajustes do iPhone de reduzir transparência e aumentar contraste.
+
+## Topo com fotos dos lugares e menu novo (versão 3.4)
+- **Fotos dos pontos famosos.** O app consulta o Wikidata e pega os monumentos, paisagens e atrações mais conhecidos num raio de 25 km do destino (em Bariloche: Lago Nahuel Huapi, Cerro Catedral, Centro Cívico, Catedral, Llao Llao, Cerro Otto), cada um com a foto oficial. Aeroportos, estações e outras cidades ficam de fora. No inverno, busca as versões com neve desses mesmos lugares.
+- **Topo novo.** Foto grande, folha curva com os lugares em círculos (toque para trocar a foto), nome em serifa, etiquetas de estação, dias e viajantes. O crédito da foto aparece no botão de informações.
+- **Foto das Memórias em alta.** A capa escolhida das suas fotos agora carrega a versão completa, não a miniatura.
+- **Menu:** Agora · Roteiro · + · Carteira · Gastos. O + mostra as ações na ordem certa para antes, durante e depois da viagem. A Carteira junta reservas, como pagar, documentos, viajantes e informações úteis. Malas, Memórias, Viajantes e Ajustes ficam no painel Organizar da aba Agora.
+- Pins do globo: vermelho (visitados), âmbar (próximas) e violeta (quero conhecer).
