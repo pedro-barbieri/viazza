@@ -94,7 +94,7 @@ function pull_(sh, since) {
 /** GET serve só para testar se a URL está certa: .../exec?action=ping */
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.action === 'ping') return out_({ ok: true, app: 'viazza', v: 2 });
+  if (p.action === 'ping') return out_({ ok: true, app: 'viazza', v: 3 });
   return out_({ ok: false, error: 'use POST' });
 }
 
@@ -103,7 +103,7 @@ function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'json inválido' }); }
   if (!authorized_(body.token)) return out_({ ok: false, error: 'chave inválida' });
-  if (/^photo/.test(body.action || '')) { try { return out_(photo_(body)); } catch (err) { return out_({ ok: false, error: String(err && err.message || err) }); } }
+  if (String(body.action || '').indexOf('photo') === 0) { try { return out_(photo_(body)); } catch (err) { return out_({ ok: false, error: String(err && err.message || err) }); } }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return out_({ ok: false, error: 'ocupado, tente de novo' });
   try {
@@ -120,17 +120,21 @@ function doPost(e) {
 
 /* ================= FOTOS (pasta "Viazza fotos" no Drive) ================= */
 const PHOTO_MAX = 4 * 1024 * 1024; // base64 de até ~3 MB
+function safeName_(v, max) { // só letras, números, _ e -
+  const ok = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
+  return String(v).split('').map(c => ok.indexOf(c) >= 0 ? c : '_').join('').slice(0, max);
+}
 function photoFolder_(trip) {
   const it = DriveApp.getFoldersByName('Viazza fotos');
   const root = it.hasNext() ? it.next() : DriveApp.createFolder('Viazza fotos');
-  const name = String(trip || 'geral').replace(/[^\w-]/g, '_').slice(0, 60);
+  const name = safeName_(trip || 'geral', 60);
   const f = root.getFoldersByName(name); return f.hasNext() ? f.next() : root.createFolder(name);
 }
 function photo_(body) {
   if (body.action === 'photoPut') {
     const data = String(body.data || ''); if (!data || data.length > PHOTO_MAX) return { ok: false, error: 'foto grande demais' };
-    const mime = /^image\/(jpeg|png|webp)$/.test(body.mime) ? body.mime : 'image/jpeg';
-    const id = String(body.id || '').replace(/[^\w-]/g, '').slice(0, 40) || ('f' + Date.now());
+    const mime = ['image/jpeg', 'image/png', 'image/webp'].indexOf(body.mime) >= 0 ? body.mime : 'image/jpeg';
+    const id = safeName_(body.id || ('f' + Date.now()), 40);
     const blob = Utilities.newBlob(Utilities.base64Decode(data), mime, id + '.jpg');
     const file = photoFolder_(body.trip).createFile(blob);
     return { ok: true, fileId: file.getId() };
@@ -164,7 +168,7 @@ function backupDiario() {
     const name = 'backup ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
     const old = ss.getSheetByName(name); if (old) ss.deleteSheet(old);
     const copy = src.copyTo(ss).setName(name); copy.hideSheet();
-    ss.getSheets().filter(s => /^backup \d{4}-\d{2}-\d{2}$/.test(s.getName()))
+    ss.getSheets().filter(s => s.getName().indexOf('backup ') === 0 && s.getName().length === 17)
       .sort((a, b) => b.getName().localeCompare(a.getName()))
       .slice(BACKUP_KEEP).forEach(s => ss.deleteSheet(s));
     if (new Date().getDay() === 0) {
