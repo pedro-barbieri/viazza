@@ -11,6 +11,13 @@
  *    Autorize e copie a URL que termina em /exec.
  * 5. No Viazza, abra Ajustes e cole a URL e a chave. Faça o mesmo no celular da Yasmin.
  *
+ * 6. (Backups automáticos) No editor, escolha a função "instalarBackups" na barra de cima e clique em Executar.
+ *    Autorize. A partir daí, todo dia às 3h é feita uma cópia da aba "records" (as últimas 14 ficam guardadas
+ *    como abas ocultas "backup AAAA-MM-DD") e, aos domingos, uma cópia da planilha inteira na pasta "Viazza backups" do Drive.
+ *
+ * Para restaurar: em "restaurarBackup" troque a data pela do backup desejado e clique em Executar.
+ * Antes de restaurar, o estado atual é salvo como "antes de restaurar AAAA-MM-DD HHmm".
+ *
  * Os dados ficam na aba "records". Só quem tem a chave lê ou grava.
  * A chave viaja sempre no corpo da requisição (POST), nunca na URL.
  *
@@ -108,4 +115,56 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ================= BACKUPS ================= */
+const BACKUP_KEEP = 14;
+const TZ = 'America/Sao_Paulo';
+
+/** Rode uma vez no editor: cria o gatilho diário e já faz o primeiro backup. */
+function instalarBackups() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'backupDiario').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('backupDiario').timeBased().everyDays(1).atHour(3).inTimezone(TZ).create();
+  backupDiario();
+}
+
+/** Copia a aba de dados para uma aba oculta datada e mantém as últimas 14. Aos domingos, copia a planilha no Drive. */
+function backupDiario() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const src = sheet_();
+    const name = 'backup ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    const old = ss.getSheetByName(name); if (old) ss.deleteSheet(old);
+    const copy = src.copyTo(ss).setName(name); copy.hideSheet();
+    ss.getSheets().filter(s => /^backup \d{4}-\d{2}-\d{2}$/.test(s.getName()))
+      .sort((a, b) => b.getName().localeCompare(a.getName()))
+      .slice(BACKUP_KEEP).forEach(s => ss.deleteSheet(s));
+    if (new Date().getDay() === 0) {
+      const it = DriveApp.getFoldersByName('Viazza backups');
+      const folder = it.hasNext() ? it.next() : DriveApp.createFolder('Viazza backups');
+      DriveApp.getFileById(ss.getId()).makeCopy('Viazza ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), folder);
+    }
+  } finally { lock.releaseLock(); }
+}
+
+/** Troque a data abaixo pela do backup que quer recuperar e clique em Executar. */
+function restaurarBackup() {
+  const DATA = '2026-12-25'; // <- data do backup (AAAA-MM-DD)
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const bk = ss.getSheetByName('backup ' + DATA);
+  if (!bk) throw new Error('Não existe a aba "backup ' + DATA + '". Veja as abas ocultas em Ver › Abas ocultas.');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    const cur = sheet_();
+    cur.copyTo(ss).setName('antes de restaurar ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HHmm')).hideSheet();
+    const now = Date.now();
+    const rows = bk.getLastRow() > 1 ? bk.getRange(2, 1, bk.getLastRow() - 1, HEAD.length).getValues() : [];
+    // os registros restaurados recebem hora nova para "vencer" nos celulares; o que não existia no backup é marcado como apagado
+    const keep = {}; const out = rows.map(r => { let rec; try { rec = JSON.parse(r[5]); } catch (e) { return null; } rec.ts = now; keep[rec.id] = 1; return [rec.id, rec.trip || '', rec.coll, now, rec.del ? 1 : 0, JSON.stringify(rec), now]; }).filter(Boolean);
+    rows_(cur).forEach(r => { if (keep[r[0]]) return; let rec; try { rec = JSON.parse(r[5]); } catch (e) { return; } rec.del = 1; rec.ts = now; out.push([rec.id, rec.trip || '', rec.coll, now, 1, JSON.stringify(rec), now]); });
+    if (cur.getLastRow() > 1) cur.getRange(2, 1, cur.getLastRow() - 1, HEAD.length).clearContent();
+    if (out.length) cur.getRange(2, 1, out.length, HEAD.length).setValues(out);
+  } finally { lock.releaseLock(); }
 }

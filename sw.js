@@ -1,5 +1,5 @@
 /* Viazza service worker: abre offline com a última versão baixada. */
-const CACHE='viazza-v5';
+const CACHE='viazza-v6';
 const CORE=['./','index.html','css/viazza.css','js/viazza.js','js/voucher.js','js/geo.min.js','manifest.webmanifest',
  'icons/icon-192.png','icons/apple-touch-icon.png','icons/logo.png',
  'img/ilha-lagos.webp','img/ilha-praia.webp','img/ilha-cidade.webp','img/ilha-neve.webp','img/ilha-deserto.webp','img/ilha-campo.webp',

@@ -1,0 +1,27 @@
+name: Testes
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '17 9 * * *'   # todo dia, 06:17 em Brasília
+  workflow_dispatch:
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Instalar ferramentas de teste
+        run: |
+          pip install playwright reportlab
+          python -m playwright install --with-deps chromium
+      - name: Rodar todos os testes
+        run: bash tests/run_all.sh
+      - name: Guardar prints das telas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: telas, path: tests/out, retention-days: 7 }

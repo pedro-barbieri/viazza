@@ -43,3 +43,11 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 - **Importar reserva** (botão + no Plano, ou Agora › Importar reserva): PDF, foto/print ou texto colado. Reconhece voos (número, rota, horários, localizador), hospedagem (check-in, check-out, endereço, código), carro (retirada, devolução, local) e passeios. Tudo passa por uma tela de revisão; itens que já estão no plano vêm desmarcados. PDFs são lidos no aparelho (`js/vendor`, pdf.js, licença Apache 2.0). Fotos usam o Tesseract.js, baixado da internet na primeira leitura.
 - **Desfazer** ao apagar, aviso antes de descartar um formulário alterado, **Sincronizar agora**, **backup de tudo**, tela de **boas-vindas** no primeiro uso, **atalhos** na aba Agora.
 - O `Code.gs` não mudou desde a versão 2.
+
+## Proteção e manutenção (versão 3.1)
+
+- **Backups na planilha**: no Apps Script, rode uma vez a função `instalarBackups` (veja o topo do `Code.gs`). Todo dia às 3h é feita uma cópia; as últimas 14 ficam em abas ocultas, e aos domingos a planilha inteira é copiada para a pasta "Viazza backups" do Drive. Para voltar no tempo, use `restaurarBackup`.
+- **Backups no aparelho**: o app guarda sozinho uma cópia por dia (7 dias) em cada celular. Ajustes › Backups automáticos › escolha a data para restaurar.
+- **Autocorreção**: ao abrir, o app confere os dados e repara campos inválidos; se o armazenamento do navegador corromper, recupera do último backup. Erros são contornados e registrados em Ajustes (toque na versão, no rodapé).
+- **Testes automáticos**: `bash tests/run_all.sh` roda os testes do leitor de vouchers, do backend (com o `Code.gs` real) e de ponta a ponta (todas as telas em 4 tamanhos, importação de PDF, desfazer, comparador, backup e sincronização entre dois aparelhos). O GitHub Actions roda tudo a cada atualização e uma vez por dia.
+- Os testes usam só dados fictícios (`tests/fixtures`).

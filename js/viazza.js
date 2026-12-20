@@ -74,17 +74,47 @@ const toast=(msg,ok=true,act)=>{const t=$('#toast');t.innerHTML=`${ic(ok?'check'
  if(act){t.querySelector('.tact').onclick=()=>{t.classList.remove('on');act.fn()}}clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?5000:2400)};
 const go=fn=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(fn);else fn()};
 
-const APPV='3.0';
+const APPV='3.1';
 /* ================= DADOS ================= */
 const KEY='viazza:v1';
 let DB={recs:{},dirty:[],lastPull:0,cfg:{url:'',token:'',name:''},ui:{}};
-try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l)DB={...DB,...l,cfg:{...DB.cfg,...(l.cfg||{})},ui:{...(l.ui||{})}}}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Sem espaço no aparelho para salvar',false)}};
+let BOOT_CORRUPT=false;
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l)DB={...DB,...l,cfg:{...DB.cfg,...(l.cfg||{})},ui:{...(l.ui||{})}}}catch(e){BOOT_CORRUPT=true}
+/* Autocorreção: descarta registros inválidos e completa campos que faltam, sem apagar nada útil */
+function repair(){let fixed=0;const R={};
+ if(!DB.recs||typeof DB.recs!=='object'){DB.recs={};fixed++}
+ for(const [k,r] of Object.entries(DB.recs)){
+  if(!r||typeof r!=='object'||!r.coll){fixed++;continue}
+  if(r.id!==k){r.id=k;fixed++}
+  if(typeof r.ts!=='number'){r.ts=0;fixed++}
+  if(r.coll==='trip'){if(!r.trip){r.trip=r.id;fixed++}if(!Array.isArray(r.cats)){r.cats=[];fixed++}if(!(r.rLoc>0)){r.rLoc=1;fixed++}if(!(r.rUsd>0)){r.rUsd=5.8;fixed++}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(r.start||'')||!/^\d{4}-\d{2}-\d{2}$/.test(r.end||'')){r.del=1;fixed++}else if(r.end<r.start){[r.start,r.end]=[r.end,r.start];fixed++}}
+  if(r.coll==='item'&&r.date&&!/^\d{4}-\d{2}-\d{2}$/.test(r.date)){r.date='';fixed++}
+  if(r.coll==='item'&&r.time&&!/^\d{2}:\d{2}$/.test(r.time)){r.time='';fixed++}
+  if(r.coll==='exp'&&!isFinite(+r.v)){r.v=0;fixed++}
+  R[k]=r}
+ DB.recs=R;if(!Array.isArray(DB.dirty))DB.dirty=[];DB.dirty=[...new Set(DB.dirty.filter(id=>DB.recs[id]))];
+ if(!DB.ui||typeof DB.ui!=='object')DB.ui={};
+ return fixed}
+const REPAIRED=repair();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Sem espaço no aparelho para salvar',false)}clearTimeout(save.bk);save.bk=setTimeout(()=>{typeof BK!=='undefined'&&BK.daily()},3000)};
 const all=(trip,coll)=>Object.values(DB.recs).filter(r=>!r.del&&r.trip===trip&&r.coll===coll);
 const get=id=>{const r=DB.recs[id];return r&&!r.del?r:null};
 function put(rec,quiet){rec.id=rec.id||uid();rec.ts=Date.now();rec.by=DB.cfg.name||'';DB.recs[rec.id]=rec;if(!DB.dirty.includes(rec.id))DB.dirty.push(rec.id);save();schedulePush();if(!quiet)render();return rec}
 function del(id,quiet){const r=DB.recs[id];if(!r)return;put({...r,del:1},quiet)}
 const trips=()=>Object.values(DB.recs).filter(r=>!r.del&&r.coll==='trip').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+
+/* ================= BACKUPS NO APARELHO (IndexedDB, 7 dias) ================= */
+const BK={db:null,open(){return this.db||(this.db=new Promise((ok,bad)=>{try{const r=indexedDB.open('viazza-backups',1);r.onupgradeneeded=()=>r.result.createObjectStore('snaps',{keyPath:'at'});r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}catch(e){bad(e)}}))},
+ async tx(mode,fn){const db=await this.open();return new Promise((ok,bad)=>{const t=db.transaction('snaps',mode);const st=t.objectStore('snaps');const res=fn(st);t.oncomplete=()=>ok(res&&res.result!==undefined?res.result:res);t.onerror=()=>bad(t.error)})},
+ list(){return this.tx('readonly',st=>st.getAll()).then(a=>(a||[]).sort((x,y)=>y.at-x.at))},
+ async add(reason){const recs=Object.values(DB.recs);if(!recs.length)return;await this.tx('readwrite',st=>st.put({at:Date.now(),reason,n:recs.filter(r=>!r.del).length,recs}));
+  const all=await this.list();for(const x of all.slice(8))await this.tx('readwrite',st=>st.delete(x.at))},
+ async daily(){try{const all=await this.list();if(!all.length||Date.now()-all[0].at>20*3600e3)await this.add('diário')}catch(e){}}};
+async function restoreSnap(at){const all=await BK.list();const sn=all.find(x=>x.at===at);if(!sn)return;
+ await BK.add('antes de restaurar');const now=Date.now();const keep=new Set(sn.recs.map(r=>r.id));
+ Object.values(DB.recs).forEach(r=>{if(!keep.has(r.id)&&!r.del){DB.recs[r.id]={...r,del:1,ts:now};DB.dirty.push(r.id)}});
+ sn.recs.forEach(r=>{DB.recs[r.id]={...r,ts:now};DB.dirty.push(r.id)});DB.dirty=[...new Set(DB.dirty)];save();schedulePush();render();toast('Backup restaurado')}
 
 /* ================= SINCRONIZAÇÃO (Apps Script) ================= */
 let syncState='off',pushT=null,busy=false;
@@ -519,8 +549,8 @@ function vSettings(){
  <h2 class="h2">Cores do app</h2><div class="themes" role="radiogroup" aria-label="Tema">${Object.entries(THEMES).map(([k,x])=>`<button type="button" role="radio" aria-checked="${themeKey()===k}" data-act="theme" data-k="${k}" style="--c1:${x[1]};--c2:${x[2]};--c3:${x[3]}"><img src="icons/temas/${k}.png" alt=""><span>${x[0]}</span></button>`).join('')}</div>
  <p class="note">O ícone na tela inicial do iPhone segue o tema escolhido na publicação. Esta escolha muda as cores dentro do app neste aparelho.</p>
  <h2 class="h2">Importar</h2><div class="group"><label class="row" style="cursor:pointer"><span class="tile t-lup">${ic('doc')}</span><span class="txt"><span class="tt">Importar viagem</span><span class="dd">Arquivo .viazza.json</span></span><input type="file" accept=".json,.txt,application/json,text/plain" data-act="import" style="position:absolute;opacity:0;inset:0;cursor:pointer"></label></div>
- <h2 class="h2">Seus dados</h2><div class="group"><button class="row" data-act="backupAll"><span class="tile t-moss">${ic('share')}</span><span class="txt"><span class="tt">Fazer backup de tudo</span><span class="dd">Todas as viagens e meios de pagamento em um arquivo</span></span></button></div>
- <p class="foot">Viazza ${APPV} · feito para a família</p></div>`;
+ <h2 class="h2">Seus dados</h2><div class="group"><button class="row" data-act="showSnaps"><span class="tile">${ic('cal')}</span><span class="txt"><span class="tt">Backups automáticos</span><span class="dd">Uma cópia por dia neste aparelho, guardada por 7 dias</span></span><span class="chev">${ic('chev')}</span></button><button class="row" data-act="backupAll"><span class="tile t-moss">${ic('share')}</span><span class="txt"><span class="tt">Fazer backup de tudo</span><span class="dd">Todas as viagens e meios de pagamento em um arquivo</span></span></button></div>
+ <p class="foot"><button class="linkbtn" data-act="showErrors">Viazza ${APPV}${(DB.ui.errors||[]).length?` · ${DB.ui.errors.length} erro(s) contornado(s)`:''}</button></p></div>`;
 }
 
 /* ================= FOLHAS ================= */
@@ -713,6 +743,9 @@ document.addEventListener('click',ev=>{
   case 'syncNow':toast('Sincronizando…');return syncNow().then(()=>{render();toast(syncState==='ok'?'Tudo sincronizado':'Não conectou. Confira a internet, a URL e a chave.',syncState==='ok')});
   case 'saveHome':{const q=$('#homeIn').value.trim();if(!q){DB.cfg.home=null;save();render();toast('Cidade removida');return}
    toast('Localizando…');fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.split(',')[0])}&count=1&language=pt`).then(r=>r.json()).then(g=>{const r=(g.results||[])[0];if(!r)throw 0;DB.cfg.home={q,name:`${r.name}${r.admin1?', '+r.admin1:''}, ${r.country||''}`,lat:r.latitude,lon:r.longitude};save();render();toast('Cidade salva')}).catch(()=>{DB.cfg.home={q};save();render();toast('Não localizei agora. Tente com internet.',false)});return}
+  case 'showSnaps':return BK.list().then(L=>openSheet('Backups automáticos',L.length?`<p class="lsub" style="margin:4px 4px 12px">Restaurar volta todas as viagens para aquele momento, inclusive na planilha da família. O estado atual é guardado antes.</p><div class="group">${L.map(x=>`<button class="row" data-act="restoreSnap" data-at="${x.at}"><span class="tile">${ic('cal')}</span><span class="txt"><span class="tt">${new Date(x.at).toLocaleString('pt-BR',{dateStyle:'medium',timeStyle:'short'})}</span><span class="dd">${esc(x.reason)} · ${x.n} registros</span></span><span class="chev">${ic('chev')}</span></button>`).join('')}</div>`:'<div class="empty"><b>Ainda não há backups</b>O primeiro é feito automaticamente hoje.</div>')).catch(()=>toast('Este navegador não permite backups locais',false));
+  case 'restoreSnap':if(!confirm('Restaurar este backup? As alterações feitas depois dele serão desfeitas em todos os aparelhos.'))return;closeSheet();return restoreSnap(+el.dataset.at);
+  case 'showErrors':return openSheet('Registro de erros',`<p class="lsub" style="margin:4px 4px 12px">Erros que o app encontrou e contornou. Se algo parecer errado, envie este texto para quem cuida do app.</p><div class="group form">${F('Registro','errlog',(DB.ui.errors||[]).map(e=>`${new Date(e.at).toLocaleString('pt-BR')} · ${e.msg}`).join('\n')||'Nenhum erro registrado.',{area:1})}</div>`);
   case 'backupAll':{const recs=Object.values(DB.recs);download(JSON.stringify({app:'viazza',v:2,at:new Date().toISOString(),records:recs},null,1),'application/json',`viazza-backup-${new Date().toISOString().slice(0,10)}.viazza.json`);toast('Backup gerado');return}
   case 'copyLists':{const others=trips().filter(x=>x.id!==t.id&&all(x.id,'list').length);if(!others.length){toast('Nenhuma outra viagem com listas',false);return}
    return openSheet('Copiar listas',`<div class="group form">${F('De qual viagem','src','',{sel:others.map(x=>[x.id,x.name])})}</div><p class="note">As listas vêm com todos os itens desmarcados.</p>`,()=>{const src=fv('src');const base=all(t.id,'list').length;all(src,'list').forEach((l,i)=>{const nl_=put({coll:'list',trip:t.id,title:l.title,order:base+i},true);all(src,'check').filter(c=>c.list===l.id).forEach((c,j)=>put({coll:'check',trip:t.id,list:nl_.id,text:c.text,order:j,done:0},true))});render();toast('Listas copiadas')},'Copiar')}
@@ -768,6 +801,17 @@ function exportTrip(t){const recs=Object.values(DB.recs).filter(r=>r.trip===t.id
 
 /* ================= INÍCIO ================= */
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();syncNow();
+/* Captura de erros: registra, avisa com calma e tenta redesenhar a tela */
+function logErr(msg){try{DB.ui.errors=[...(DB.ui.errors||[]),{at:Date.now(),msg:String(msg).slice(0,300),v:APPV,page:location.hash}].slice(-30);save()}catch(e){}}
+let errBurst=0;
+function onAppError(msg){logErr(msg);if(++errBurst>3)return;toast('Algo não saiu como esperado. Seus dados estão salvos.',false);setTimeout(()=>{try{if(!sheetOpen())render()}catch(e){}},300);setTimeout(()=>{errBurst=0},10000)}
+window.addEventListener('error',e=>{if(e.message&&!/ResizeObserver|Script error/.test(e.message))onAppError(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}`)});
+window.addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason);if(m&&!/Failed to fetch|NetworkError|Load failed|AbortError/i.test(String(m)))onAppError(m)});
+(async()=>{
+ if(BOOT_CORRUPT){try{const L=await BK.list();if(L[0]){DB.recs={};L[0].recs.forEach(r=>DB.recs[r.id]=r);repair();save();logErr('armazenamento corrompido: recuperado do backup');toast('Recuperamos seus dados do último backup')}}catch(e){}}
+ if(REPAIRED){logErr(`autocorreção: ${REPAIRED} ajuste(s) nos dados`);save()}
+ try{render()}catch(e){onAppError(e.message||e)}
+ syncNow();BK.daily();
+})();
 setInterval(()=>{if(!sheetOpen()&&R.page==='t'&&R.tab==='hoje')render()},60000);
 })();
