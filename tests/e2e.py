@@ -15,6 +15,7 @@ threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', WEB), func
 gas = subprocess.Popen(['node', os.path.join(HERE, 'gas_server.cjs'), str(GASP)])
 U = f'http://127.0.0.1:{WEB}/index.html'; GAS = 'https://script.google.com/macros/s/TESTE/exec'
 FAIL = []
+HERO = os.path.join(OUT, 'hero.jpg')
 def check(cond, msg):
     print(('✓ ' if cond else '✗ ') + msg)
     if not cond: FAIL.append(msg)
@@ -47,10 +48,57 @@ async def page(b, scheme='light', w=390, errs=None):
     pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
     return ctx, pg
 async def go(pg, h, t=600): await pg.evaluate(f"location.hash='#/{h}'"); await pg.wait_for_timeout(t)
+
+async def route_wiki(r):
+    u = r.request.url
+    if u.startswith('https://commons.wikimedia.org/w/api.php'):
+        def pg(t, w, h, a): return {'title': f'File:{t}.jpg', 'imageinfo': [{'width': w, 'height': h, 'url': f'https://upload.wikimedia.org/x/{t}.jpg', 'thumburl': f'https://upload.wikimedia.org/x/thumb/1920px-{t}.jpg', 'descriptionurl': f'https://commons.wikimedia.org/wiki/File:{t}.jpg', 'extmetadata': {'Artist': {'value': f'<a href="#">{a}</a>'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}
+        body = {'query': {'pages': [pg('Mapa de Bariloche', 4000, 3000, 'X'), pg('Bariloche lago summer atardecer', 4800, 3200, 'Fotógrafa Teste'), pg('Bariloche retrato vertical', 2000, 3000, 'Y'), pg('Bariloche vista', 3000, 2000, 'Z')]}}
+        await r.fulfill(status=200, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}, body=json.dumps(body))
+    elif u.startswith('https://upload.wikimedia.org/'):
+        await r.fulfill(status=200, headers={'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*'}, body=open(HERO, 'rb').read())
+    elif 'wikipedia.org' in u:
+        await r.fulfill(status=200, headers={'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}, body='{"query":{"pages":[]}}')
+    else: await route(r)
+async def novidades(b):
+    errs = []; ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block')
+    await ctx.route('**/*', route_wiki); pg = await ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    await pg.goto(U); await pg.wait_for_timeout(500); await pg.fill('#welName', 'Ana'); await pg.click('[data-act=welcomeGo]'); await pg.wait_for_timeout(400)
+    await pg.click('[data-act=closeSheet]'); await go(pg, 'ajustes', 300); await pg.set_input_files('input[data-act=import]', FIX); await pg.wait_for_timeout(600)
+    await go(pg, 't/t1/hoje', 2500)
+    src = await pg.evaluate("(document.querySelector('.hero img')||{}).src||''")
+    check('summer' in src, f'foto do destino escolhida pela estação (verão em dezembro no sul): {src[-50:]}')
+    check(await pg.locator('.hero .credit').inner_text() == 'Foto: Fotógrafa Teste · CC BY-SA 4.0' if src else False, 'crédito do autor e licença na foto')
+    check('Verão' in await pg.locator('.htxt .plab').inner_text(), 'estação aparece no topo')
+    check(await pg.locator('.dcard .diorama').count() == 0 and await pg.locator('.dcard.nodio').count() == 1, 'com foto real, a ilha sai da aba Agora')
+    await pg.screenshot(path=f'{OUT}/v33-agora.png'); await pg.evaluate("scrollTo(0,520)"); await pg.wait_for_timeout(300); await pg.screenshot(path=f'{OUT}/v33-agora2.png')
+    check(await pg.locator('.catgrid .cat').count() == 8, 'painel de categorias com 8 atalhos')
+    await pg.locator('.catgrid .cat').first.click(); await pg.wait_for_timeout(500)
+    check(await pg.locator('h1.ltitle').inner_text() == 'Voos', 'categoria Voos abre a lista de voos')
+    await pg.click('.nav [data-act=newItemType]'); await pg.wait_for_timeout(400); check(await pg.locator('#sheet').is_visible(), 'adicionar a partir da categoria abre o formulário'); await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(400)
+    await go(pg, 't/t1/plano'); await pg.fill('.qadd input', 'jantar na Cervejaria 20h ARS 30000'); await pg.press('.qadd input', 'Enter'); await pg.wait_for_timeout(500)
+    r = await pg.evaluate("(()=>{const R=Object.values(JSON.parse(localStorage['viazza:v1']).recs);const i=R.find(x=>x.coll==='item'&&x.title==='Jantar na Cervejaria');const e=R.find(x=>x.coll==='exp'&&x.desc==='Jantar na Cervejaria');return [i&&i.type,i&&i.time,e&&e.v,e&&e.cur]})()")
+    check(r == ['food', '20:00', 30000, 'ARS'], f'adição rápida entende tipo, horário e valor: {r}')
+    check(await pg.locator('.seg button[class*="dn-"]').count() >= 1, 'dias do plano mostram se estão tranquilos ou cheios')
+    await go(pg, 't/t1/gastos'); check(await pg.locator('.donut svg circle').count() >= 1, 'gráfico de rosca dos gastos'); await pg.locator('.chartcard').screenshot(path=f'{OUT}/v33-grafico.png')
+    await go(pg, 't/t1/malas'); n0 = await pg.locator('input.ck').count(); await pg.click('[data-act=packSuggest]'); await pg.wait_for_timeout(500)
+    check(await pg.locator('input.ck').count() > n0 + 5, 'sugestões de mala adicionadas')
+    await go(pg, 't/t1/mais/viagem'); await pg.click('[data-act=pickHero]'); await pg.wait_for_timeout(600)
+    check(await pg.locator('.hpick-i').count() == 2, 'escolher foto lista só fotos boas (sem mapa e sem retrato)')
+    await pg.locator('.hpick-i').nth(1).click(); await pg.wait_for_timeout(400)
+    check(await pg.evaluate("Object.values(JSON.parse(localStorage['viazza:v1']).recs).find(x=>x.id==='t1').hero.pin===1"), 'foto escolhida fica fixa')
+    await go(pg, 'mundo'); await pg.click('[data-act=newWish]'); await pg.fill('[name=wname]', 'Kyoto, Japão'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(600)
+    check('Kyoto' in await pg.locator('.group').filter(has_text='Kyoto').first.inner_text(), 'lista Quero conhecer')
+    await pg.wait_for_timeout(800); await pg.screenshot(path=f'{OUT}/v33-mundo.png')
+    check(not errs, '[novidades] nenhum erro de JavaScript' + (f': {errs}' if errs else '')); await ctx.close()
 async def main():
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (1920, 1280), (70, 130, 180)); d = ImageDraw.Draw(im); d.rectangle((0, 760, 1920, 1280), fill=(40, 90, 60)); d.polygon([(200, 760), (700, 250), (1200, 760)], fill=(200, 210, 220)); im.save(HERO, 'JPEG', quality=80)
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox'])
-        for scheme, w in [('light', 390), ('dark', 390), ('light', 320), ('light', 820)]:
+        for scheme, w in ([] if os.environ.get("SO_NOVO") else [('light', 390), ('dark', 390), ('light', 320), ("light", 820)]):
             errs = []; ctx, pg = await page(b, scheme, w, errs); tag = f'{scheme}{w}'
             await pg.goto(U); await pg.wait_for_timeout(600)
             check(await pg.locator('.welcome').count() == 1, f'[{tag}] boas-vindas no primeiro uso')
@@ -128,6 +176,7 @@ async def main():
             logged = await pg.evaluate("(JSON.parse(localStorage['viazza:v1']).ui.errors||[]).filter(e=>!/autocorreção/.test(e.msg)).map(e=>e.msg)")
             check(not errs and not logged, f'[{tag}] nenhum erro de JavaScript' + (f': {errs + logged}' if errs or logged else ''))
             await ctx.close()
+        await novidades(b)
         await b.close()
     gas.terminate()
     print(f"\n{'TUDO CERTO' if not FAIL else str(len(FAIL)) + ' FALHA(S)'}"); sys.exit(1 if FAIL else 0)

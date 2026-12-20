@@ -58,3 +58,15 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 - As fotos são reduzidas no próprio celular (cerca de 300 KB cada, com miniatura de ~25 KB). A data vem da própria foto (EXIF).
 - Legenda, **capa da viagem** (aparece no histórico e no globo), **Relembrar** (apresentação em tela cheia, estilo stories) e o cartão **"Há um ano…"** na tela inicial no aniversário de uma viagem.
 - Com a sincronização ligada, as fotos ficam na pasta **"Viazza fotos"** do Google Drive de quem instalou o Apps Script e aparecem para a família. **É preciso reimplantar o `Code.gs` (Gerenciar implantações › Nova versão) e autorizar o acesso ao Drive.**
+
+## Fotos reais, categorias e gráfico (versão 3.3)
+- **Foto real do destino na estação da viagem.** O app busca fotos livres no Wikimedia Commons de acordo com o mês e o hemisfério: Bariloche em julho aparece com neve, em dezembro com sol e lagos. Mapas, retratos e fotos verticais são descartados. O autor e a licença aparecem na foto. Para trocar, toque no ícone da câmera ou vá em Ajustes da viagem → Foto da viagem (dá para usar uma das suas Memórias). Sem internet, a ilha 3D aparece no lugar.
+- **Globo com os países.** Divisas desenhadas, países visitados pintados em coral, pins com cores quentes (vermelho para os visitados, âmbar para as próximas viagens, rosa para os desejos) e bandeiras dos países visitados.
+- **Quero conhecer.** Lista de lugares dos sonhos, que aparecem no globo com um coração.
+- **Categorias.** Painel na aba Agora com Voos, Hospedagem, Carro, Transporte, Passeios, Restaurantes, Documentos e Notas, cada um com a sua lista e o botão de adicionar.
+- **Adição rápida no Plano.** Escreva "jantar na Cervejaria 20h ARS 30000": o app entende o tipo, o horário e o valor, cria o item e já lança o gasto.
+- **Dia tranquilo, cheio ou lotado.** Uma bolinha verde, laranja ou vermelha em cada dia do Plano.
+- **Gráfico dos gastos.** Rosca com a proporção de cada categoria.
+- **Sugestões de mala** conforme a estação, o tipo de destino e as crianças da viagem.
+- **Compartilhar e imprimir o roteiro.** Texto dia a dia para WhatsApp e versão para salvar em PDF.
+- Respeita os ajustes do iPhone de reduzir transparência e aumentar contraste.
