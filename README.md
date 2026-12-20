@@ -1,0 +1,45 @@
+# Viazza
+
+Planejador de viagens em família, com visual de app de iPhone. Funciona offline, instala na tela inicial e sincroniza entre os celulares da família por uma planilha Google.
+
+**O que tem:** várias viagens · contagem regressiva e "Agora" ao vivo · plano dia a dia (voos, hospedagem, carro, passeios, refeições, notas) com guia do dia · listas de malas e documentos · gastos em várias moedas com orçamento · comparador de cartões e contas (IOF, spread, cashback) · informações úteis · exportar e importar viagens.
+
+## 1. Publicar o app (GitHub Pages)
+1. Neste repositório: **Settings › Pages › Build and deployment › Source: Deploy from a branch**, branch `main`, pasta `/ (root)`. Salve.
+2. Em 1 ou 2 minutos o endereço aparece no topo da página (algo como `https://SEU-USUARIO.github.io/viazza/`).
+3. No iPhone, abra o endereço no **Safari › Compartilhar › Adicionar à Tela de Início**.
+
+## 2. Ligar a sincronização (Google Sheets)
+1. Crie uma planilha no Google Sheets chamada "Viazza dados".
+2. **Extensões › Apps Script**, apague o conteúdo e cole o arquivo [`apps-script/Code.gs`](apps-script/Code.gs).
+3. **Configurações do projeto › Propriedades do script › Adicionar**: nome `VIAZZA_TOKEN`, valor = uma chave longa só da família.
+4. **Implantar › Nova implantação › App da Web** · Executar como: **Eu** · Acesso: **Qualquer pessoa**. Autorize e copie a URL `/exec`.
+5. No Viazza: engrenagem › cole a URL e a chave, escreva seu nome › **Salvar e sincronizar**. Repita no celular de quem vai editar junto.
+
+A chave não fica no repositório: cada aparelho guarda a sua. Sem a chave, ninguém lê nem grava.
+
+## 3. Importar uma viagem pronta
+Engrenagem › **Importar viagem** › escolha o arquivo `.viazza.json`.
+
+## Privacidade
+O repositório é público e **não contém dados pessoais**. Reservas, códigos e gastos ficam no aparelho e na sua planilha privada.
+
+
+## Novidades da versão 2
+
+- **Meu mundo**: globo com pins das viagens feitas e das próximas, histórico por ano, nota e lembranças de cada viagem. O lugar é localizado pelo destino ("Cidade, País") usando o serviço gratuito Open-Meteo.
+- **Cenário por destino**: a ilha e o canhoto do passe mudam conforme o tipo de lugar (lagos e montanhas, praia, cidade, neve, deserto, campo). Detecção automática, com escolha manual em Editar viagem.
+- **Cores do app**: 6 temas em Ajustes (Marinho, Patagônia, Terracota, Safari, Grafite + coral, Lupino).
+- **Pagamentos**: nada vem pré-cadastrado. Cada meio de pagamento é cadastrado com perguntas (modalidade, IOF, spread, cashback ou pontos, tarifa), com um menu de sugestões dos mais usados no Brasil e custos de referência de dez/2026, todos editáveis.
+- **Viajantes**, **Reservas** (códigos com toque para copiar), **conversor de moeda** em Gastos, **exportar para o calendário** (.ics com alerta 2 h antes nos horários críticos), **copiar listas** de outra viagem.
+- **Sincronização v2**: uma única chamada `sync`, a chave vai no corpo (nunca na URL) e as novidades são buscadas pela hora do servidor. **Se você já tinha instalado o Apps Script, cole o novo `Code.gs` e faça Implantar › Gerenciar implantações › Editar › Nova versão.**
+- O globo usa o mapa-múndi `world-atlas` (via jsDelivr) e um trecho do `d3-geo` (licença ISC) incluído em `js/geo.min.js`. Sem internet, aparece um contorno simplificado dos continentes.
+
+## Novidades da versão 3
+
+- **Tema Safari** como padrão, com o ícone verde-oliva na tela inicial.
+- **Ilhas em 3D** renderizadas para cada cenário (lagos e montanhas, praia, cidade, neve, deserto, campo). O renderizador está em `tools/render-island.c` e gera as imagens de `img/`.
+- **Globo** com oceano, atmosfera, rotas animadas a partir da cidade de origem (Ajustes › Cidade de origem), pins pulsantes e giro com inércia.
+- **Importar reserva** (botão + no Plano, ou Agora › Importar reserva): PDF, foto/print ou texto colado. Reconhece voos (número, rota, horários, localizador), hospedagem (check-in, check-out, endereço, código), carro (retirada, devolução, local) e passeios. Tudo passa por uma tela de revisão; itens que já estão no plano vêm desmarcados. PDFs são lidos no aparelho (`js/vendor`, pdf.js, licença Apache 2.0). Fotos usam o Tesseract.js, baixado da internet na primeira leitura.
+- **Desfazer** ao apagar, aviso antes de descartar um formulário alterado, **Sincronizar agora**, **backup de tudo**, tela de **boas-vindas** no primeiro uso, **atalhos** na aba Agora.
+- O `Code.gs` não mudou desde a versão 2.

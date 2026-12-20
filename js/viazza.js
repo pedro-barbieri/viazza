@@ -1,0 +1,773 @@
+/* VIAZZA — planejador de viagens (PWA). Dados locais + sincronização opcional com Google Sheets via Apps Script. */
+(()=>{
+'use strict';
+
+/* ================= ÍCONES (traço no estilo SF Symbols) ================= */
+const IC={
+plus:'<path d="M12 5v14M5 12h14"/>',back:'<path d="M15 5l-7 7 7 7"/>',chev:'<path d="M9 6l6 6-6 6"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 3v3M17.5 4.5h3M5 17v3M3.5 18.5h3"/>',
+route:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>',
+suitcase:'<rect x="5" y="7" width="14" height="13" rx="2.5"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 11v5M15 11v5"/>',
+wallet:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16 14.5h2"/>',
+grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+home:'<path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+car:'<path d="M5 16V12l2-5h10l2 5v4"/><path d="M4 16h16v2H4z"/><circle cx="8" cy="14" r=".8"/><circle cx="16" cy="14" r=".8"/>',
+plane:'<path d="M12 20l1.5-1.5V14l7 2v-2l-7-4.5V5a1.5 1.5 0 0 0-3 0v4.5L3.5 14v2l7-2v4.5z"/>',
+bed:'<path d="M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
+pin:'<path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+fork:'<path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M15 21V3c2.5 1 3 4 3 7s-1 3-3 3"/>',
+flag:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 16h6"/>',
+info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+bus:'<rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8 20v-3M16 20v-3"/><circle cx="8.5" cy="14" r=".7"/><circle cx="15.5" cy="14" r=".7"/>',
+map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/>',
+cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+bolt:'<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',kid:'<circle cx="12" cy="6" r="2.5"/><path d="M8 21v-5l-2-1 2-5h8l2 5-2 1v5"/>',
+rain:'<path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-.5 6.5z"/><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2"/>',
+card:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
+cloud:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"/>',
+share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>',
+doc:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+phone:'<path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
+edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+cloudsun:'<path d="M8 4.5v1.5M3.5 9H5M4.8 5.8l1 1M12.2 5.8l-1 1"/><path d="M5.6 11a3.5 3.5 0 0 1 6.3-2.6"/><path d="M8 19a3.5 3.5 0 0 1-.3-7 5 5 0 0 1 9.6 1.2A3 3 0 0 1 17 19z"/>',
+cloudy:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/>',
+snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+mount:'<path d="M2.5 19.5L9 8l3.5 6 2.5-4 6.5 9.5z"/><path d="M7.2 11.2L9 8l1.8 3.1"/>',
+palm:'<path d="M12 21c0-5 .5-9 2-12"/><path d="M14 9c-2-3-6-3-8-1M14 9c2-3 6-3 8-1M14 9c0-3 2-5 5-5M14 9c-1-3-4-4-6-3"/><path d="M6 21h12"/>',
+city:'<path d="M3 21V10h6v11M9 21V4h7v17M16 21v-8h5v8M2 21h20"/><path d="M12 8h1M12 12h1M12 16h1M5.5 14h1M5.5 17h1"/>',
+leaf:'<path d="M5 19c0-9 5-14 15-15-1 10-6 15-15 15z"/><path d="M5 19l8-8"/>',
+people:'<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.5M17.5 14a5 5 0 0 1 3 5"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||IC.info}</svg>`;
+const TYPES={
+ flight:{n:'Voo',i:'plane',c:'t-sky'},stay:{n:'Hospedagem',i:'bed',c:'t-moss'},car:{n:'Carro',i:'car',c:'t-lake'},transfer:{n:'Transporte',i:'bus',c:'t-ink'},
+ activity:{n:'Passeio',i:'pin',c:'t-lup'},food:{n:'Refeição',i:'fork',c:'t-sun'},doc:{n:'Documento',i:'flag',c:'t-rose'},note:{n:'Nota',i:'info',c:'t-ink'},home:{n:'Casa',i:'home',c:'t-ink'}
+};
+const tile=(t,big)=>{const x=TYPES[t]||TYPES.note;return `<span class="tile ${x.c}${big?' big':''}">${ic(x.i)}</span>`};
+
+/* ================= UTIL ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{u=String(u||'').trim();return /^(https:\/\/|tel:|mailto:)/i.test(u)?u:''};
+const nl=s=>esc(s).replace(/\n/g,'<br>');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=s=>{if(typeof s==='number')return s;const t=String(s).trim();if(!t)return NaN;return t.includes(',')?parseFloat(t.replace(/\./g,'').replace(',','.')):parseFloat(t)};
+const brl0=v=>'R$ '+Math.round(v||0).toLocaleString('pt-BR');
+const brl=v=>'R$ '+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const dParts=d=>{const [y,m,da]=d.split('-').map(Number);return {y,m,da}};
+const dObj=d=>{const p=dParts(d);return new Date(Date.UTC(p.y,p.m-1,p.da,12))};
+const dLabel=d=>{const o=dObj(d);return `${WD[o.getUTCDay()]}, ${o.getUTCDate()} ${MES[o.getUTCMonth()]}`};
+const dShort=d=>{const o=dObj(d);return `${pad(o.getUTCDate())}/${pad(o.getUTCMonth()+1)}`};
+const addDays=(d,n)=>{const o=dObj(d);o.setUTCDate(o.getUTCDate()+n);return o.toISOString().slice(0,10)};
+const dayRange=(a,b)=>{const out=[];if(!a||!b)return out;let d=a;for(let i=0;i<120&&d<=b;i++){out.push(d);d=addDays(d,1)}return out};
+const at=(t,date,time)=>new Date(`${date}T${time||'00:00'}:00${t.tz||'-03:00'}`);
+const todayIn=t=>{const off=t&&t.tz||'-03:00';const sign=off[0]==='-'?-1:1;const [h,m]=off.slice(1).split(':').map(Number);return new Date(Date.now()+sign*(h*60+m)*60000).toISOString().slice(0,10)};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?`${d}d ${h}h`:h?`${h}h${pad(mm)}`:`${mm} min`};
+const toast=(msg,ok=true,act)=>{const t=$('#toast');t.innerHTML=`${ic(ok?'check':'info')}<span>${esc(msg)}</span>${act?`<button type="button" class="tact">${esc(act.label)}</button>`:''}`;t.classList.add('on');t.setAttribute('role',ok?'status':'alert');
+ if(act){t.querySelector('.tact').onclick=()=>{t.classList.remove('on');act.fn()}}clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?5000:2400)};
+const go=fn=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(fn);else fn()};
+
+const APPV='3.0';
+/* ================= DADOS ================= */
+const KEY='viazza:v1';
+let DB={recs:{},dirty:[],lastPull:0,cfg:{url:'',token:'',name:''},ui:{}};
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l)DB={...DB,...l,cfg:{...DB.cfg,...(l.cfg||{})},ui:{...(l.ui||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Sem espaço no aparelho para salvar',false)}};
+const all=(trip,coll)=>Object.values(DB.recs).filter(r=>!r.del&&r.trip===trip&&r.coll===coll);
+const get=id=>{const r=DB.recs[id];return r&&!r.del?r:null};
+function put(rec,quiet){rec.id=rec.id||uid();rec.ts=Date.now();rec.by=DB.cfg.name||'';DB.recs[rec.id]=rec;if(!DB.dirty.includes(rec.id))DB.dirty.push(rec.id);save();schedulePush();if(!quiet)render();return rec}
+function del(id,quiet){const r=DB.recs[id];if(!r)return;put({...r,del:1},quiet)}
+const trips=()=>Object.values(DB.recs).filter(r=>!r.del&&r.coll==='trip').sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+
+/* ================= SINCRONIZAÇÃO (Apps Script) ================= */
+let syncState='off',pushT=null,busy=false;
+const syncOn=()=>!!(DB.cfg.url&&DB.cfg.token);
+function setSync(s){syncState=s;const d=document.querySelectorAll('.syncdot');d.forEach(x=>{x.className='syncdot '+(s==='ok'?'ok':s==='busy'?'busy':s==='err'?'err':'')})}
+function schedulePush(){if(!syncOn())return;clearTimeout(pushT);pushT=setTimeout(syncNow,1200)}
+async function syncNow(){
+ if(!syncOn()||busy||!navigator.onLine)return;busy=true;setSync('busy');
+ try{
+  const sent=DB.dirty.map(id=>DB.recs[id]).filter(Boolean).map(r=>({...r}));
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
+  const r=await fetch(DB.cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'sync',token:DB.cfg.token,since:Math.max(0,(DB.lastPull||0)-120000),records:sent}),signal:ctl.signal});
+  clearTimeout(to);const j=await r.json();if(!j.ok)throw new Error(j.error||'sync');
+  DB.dirty=DB.dirty.filter(id=>!sent.some(x=>x.id===id&&DB.recs[id]&&DB.recs[id].ts===x.ts));
+  let changed=false;
+  (j.records||[]).forEach(x=>{const cur=DB.recs[x.id];if(!cur||(x.ts>cur.ts&&!DB.dirty.includes(x.id))){DB.recs[x.id]=x;changed=true}});
+  DB.lastPull=j.now||Date.now();DB.cfg.lastErr='';save();setSync('ok');
+  if(changed&&!sheetOpen())render();
+ }catch(e){DB.cfg.lastErr=String(e&&e.message||e);save();setSync('err')}
+ busy=false;
+}
+window.addEventListener('online',()=>syncNow());
+setInterval(()=>{if(document.visibilityState==='visible')syncNow()},25000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+
+/* ================= MODELOS PADRÃO ================= */
+const DEFAULT_CATS=[['hosp','Hospedagem',0],['transp','Transporte',0],['comida','Alimentação',0],['passeios','Passeios',0],['compras','Compras',0],['outros','Outros',0]];
+const DEFAULT_LISTS=[['Documentos',['Documento de identidade de cada viajante','Cartões e um pouco de dinheiro','Seguro-viagem no celular','Reservas salvas offline']],['Antes de viajar',['Check-in online','Avisar o banco da viagem','Chip ou eSIM','Baixar mapa offline']],['Mala',['Carregadores e power bank','Remédios de uso contínuo','Roupas por camadas','Adaptador de tomada']]];
+
+function ensureCards(){}
+function newTrip(f,past){
+ const t=put({coll:'trip',trip:'',name:f.name,dest:f.dest,start:f.start,end:f.end,hue:+f.hue||195,scene:f.scene||'',rating:f.rating||0,memo:f.memo||'',tz:f.tz||'-03:00',loc:f.loc||'BRL',rLoc:+f.rLoc||1,rUsd:+f.rUsd||5.8,cats:DEFAULT_CATS.map(c=>({id:c[0],name:c[1],budget:c[2]}))},true);
+ t.trip=t.id;put(t,true);if(past)return t;
+ DEFAULT_LISTS.forEach((L,i)=>{const l=put({coll:'list',trip:t.id,title:L[0],order:i},true);L[1].forEach((x,j)=>put({coll:'check',trip:t.id,list:l.id,text:x,order:j,done:0},true))});
+ return t;
+}
+
+/* ================= PASSE E ILHA ================= */
+const hash=str=>{let h=2166136261;for(const c of String(str))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+function barcode(id){let r=hash(id),x=0,out='';while(x<206){r=Math.imul(r^r>>>15,2246822507)>>>0;const w=1+r%3,g=1+(r>>>4)%3;out+=`<rect x="${x}" y="0" width="${w}" height="34"/>`;x+=w+g}return `<svg class="bars" viewBox="0 0 210 34" preserveAspectRatio="none" aria-hidden="true" fill="currentColor">${out}</svg>`}
+/* ================= CENÁRIOS (a ilha e o canhoto do passe mudam com o destino) ================= */
+const SC={
+ lagos:{n:'Lagos e montanhas',i:'mount',top:'hsl(var(--h) 30% 80%)',side:'hsl(var(--h) 22% 46%)',side2:'hsl(var(--h) 22% 40%)'},
+ praia:{n:'Praia',i:'palm',top:'#F2DFB4',side:'#C9A26A',side2:'#B48C55'},
+ cidade:{n:'Cidade',i:'city',top:'#DCD8D0',side:'#8F8A83',side2:'#7C7871'},
+ neve:{n:'Neve',i:'snow',top:'#F3F7FB',side:'#9CB1C4',side2:'#889EB2'},
+ deserto:{n:'Deserto',i:'sun',top:'#EBC48C',side:'#C38E55',side2:'#AE7B45'},
+ campo:{n:'Campo e vinhos',i:'leaf',top:'#B4CF86',side:'#8A6A48',side2:'#77593B'}
+};
+const SCENE_WORDS=[
+ ['neve',/neve|ski|esqui|nevad|valle nevado|farellones|aspen|zermatt|chamonix|ushuaia|lapl[aâ]ndia|whistler/i],
+ ['praia',/praia|beach|ilha|island|caribe|canc[uú]n|punta cana|aruba|maldiv|bahia|nordeste|macei[oó]|natal|porto seguro|fernando de noronha|florian[oó]polis|floripa|b[uú]zios|jericoacoara|porto de galinhas|maragogi|guaruj[aá]|ubatuba|ilhabela|paraty|arraial|cabo frio|guarapari|itaúnas|ita[uú]nas|vit[oó]ria|vila velha|miami|hava[ií]|bali|phuket|ibiza|algarve|riviera|copacabana|ipanema/i],
+ ['deserto',/deserto|desert|atacama|dubai|abu dhabi|marrocos|marrakech|saara|sahara|egito|cairo|jord[aâ]nia|petra|uyuni|len[çc][oó]is|jalap[aã]o|arizona|las vegas|namib/i],
+ ['campo',/vinho|vin[ií]cola|mendoza|toscana|bordeaux|napa|serra ga[uú]cha|bento gon[çc]alves|gramado|canela|campos do jord[aã]o|minas|interior|fazenda|provence|douro|vale/i],
+ ['lagos',/bariloche|patag[oô]nia|lago|lake|montanha|serra|su[ií][çc]a|alpes|chil|torres del paine|calafate|el chalt[eé]n|villa la angostura|san mart[ií]n de los andes|noruega|canad[aá]|banff|nova zel[aâ]ndia|cusco|machu|andes|dolomit/i]
+];
+const guessScene=t=>{for(const s of [t.dest||'',t.name||''])for(const [k,re] of SCENE_WORDS)if(re.test(s))return k;return 'cidade'};
+const sceneOf=t=>SC[t.scene]?t.scene:guessScene(t);
+
+/* Ilhas renderizadas em 3D (tools/render-island.c) */
+function diorama(scene){const s=SC[scene]?scene:'lagos';return `<img class="dio" src="img/ilha-${s}.webp" width="1080" height="750" alt="Ilha em miniatura: ${esc(SC[s].n)}" decoding="async">`}
+const stubArt=sc=>`<img class="stubimg" src="img/ilha-${SC[sc]?sc:'lagos'}-p.webp" alt="" decoding="async">`;
+const hourMode=t=>{const h=+new Date().toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'America/Sao_Paulo'});return h>=5&&h<8?'dawn':h>=8&&h<17?'day':h>=17&&h<21?'dusk':'night'};
+function tripStatus(t){const td=todayIn(t);if(td<t.start){const n=Math.round((dObj(t.start)-dObj(td))/864e5);return n===1?'Amanhã':`Em ${n} dias`}if(td>t.end)return 'Concluída';return 'Acontecendo'}
+
+/* ================= LUGARES (geocodificação Open-Meteo) ================= */
+async function geocode(t){
+ if(t.lat!=null&&t.geoQ===t.dest)return t;
+ const q=placeOf(t).city;if(!q)return t;
+ const g=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=pt`)).json();
+ const r=(g.results||[])[0];if(!r)return t;
+ const n={...get(t.id),lat:+r.latitude.toFixed(3),lon:+r.longitude.toFixed(3),country:r.country||'',cc:r.country_code||'',geoQ:t.dest};put(n,true);return n}
+let geoQueue=false;
+async function geocodeAll(){if(geoQueue)return;geoQueue=true;let changed=false;
+ for(const t of trips())if(t.lat==null||t.geoQ!==t.dest){try{const n=await geocode(t);if(n.lat!=null)changed=true}catch(e){break}}
+ geoQueue=false;if(changed&&!sheetOpen()&&(R.page==='home'||R.page==='mundo'))render()}
+
+/* ================= GLOBO ================= */
+const LAND_URL='https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json';
+/* continentes simplificados: usados até o mapa detalhado baixar (ou sem internet) */
+const LAND_FB=[
+[[-80,9],[-77,8],[-72,12],[-62,11],[-52,5],[-50,0],[-35,-5],[-39,-13],[-41,-22],[-48,-26],[-53,-33],[-58,-38],[-62,-39],[-65,-42],[-66,-47],[-69,-52],[-71,-54],[-74,-50],[-73,-42],[-72,-34],[-71,-28],[-70,-18],[-76,-14],[-81,-6],[-80,-2],[-78,2],[-80,9]],
+[[-168,66],[-162,70],[-150,71],[-130,70],[-115,68],[-95,72],[-85,69],[-80,63],[-94,59],[-82,52],[-78,57],[-70,60],[-64,60],[-56,52],[-66,45],[-70,42],[-76,38],[-76,35],[-81,31],[-80,26],[-82,28],[-84,30],[-90,29],[-97,27],[-97,21],[-92,18],[-88,21],[-87,15],[-83,10],[-80,8],[-79,9],[-85,11],[-92,14],[-105,20],[-110,24],[-115,31],[-118,34],[-124,40],[-124,48],[-133,57],[-147,61],[-153,58],[-158,56],[-165,60],[-168,66]],
+[[-73,78],[-60,82],[-30,83],[-20,80],[-20,70],[-40,65],[-45,60],[-52,64],[-55,70],[-73,78]],
+[[-10,36],[-9,43],[-2,44],[-5,48],[0,49],[4,52],[8,54],[10,57],[5,58],[5,62],[14,68],[25,71],[40,68],[44,66],[60,69],[70,73],[80,73],[100,78],[112,74],[130,71],[150,71],[170,70],[180,68],[180,65],[170,60],[163,59],[156,51],[156,57],[143,59],[140,54],[135,43],[129,35],[127,38],[126,35],[121,31],[122,25],[110,20],[108,15],[109,11],[105,9],[100,13],[100,7],[103,1],[98,8],[98,16],[94,17],[91,22],[87,21],[80,15],[78,8],[73,17],[72,21],[67,25],[57,25],[56,27],[50,30],[48,29],[51,25],[56,26],[59,22],[52,16],[43,13],[39,20],[35,28],[33,31],[35,36],[27,37],[26,40],[23,40],[23,37],[20,40],[19,42],[13,45],[12,44],[18,40],[16,38],[12,42],[8,44],[3,43],[3,42],[-1,37],[-6,36],[-10,36]],
+[[-17,21],[-16,28],[-10,30],[-6,36],[10,37],[11,33],[20,31],[25,32],[33,31],[35,28],[39,20],[43,12],[51,12],[48,5],[40,-3],[40,-15],[35,-23],[33,-28],[27,-34],[20,-35],[18,-32],[12,-18],[13,-10],[9,-1],[9,4],[3,6],[-7,4],[-12,7],[-17,14],[-17,21]],
+[[114,-22],[122,-18],[130,-12],[137,-12],[136,-16],[142,-11],[146,-19],[153,-25],[151,-34],[146,-39],[138,-35],[131,-31],[115,-34],[114,-22]],
+[[-5,50],[1,51],[0,53],[-2,56],[-3,58],[-6,57],[-5,54],[-3,54],[-5,50]],
+[[130,31],[135,34],[140,35],[142,40],[141,45],[140,41],[136,36],[132,34],[130,31]],
+[[109,1],[118,7],[119,1],[116,-4],[110,-3],[109,1]],[[95,5],[106,-6],[103,-5],[95,5]],
+[[172,-35],[178,-38],[174,-41],[168,-46],[171,-42],[172,-35]],[[49,-12],[50,-16],[47,-25],[44,-21],[49,-12]]];
+function fbLand(){const polys=LAND_FB.map(r=>{let p=[r];if(G.geoArea({type:'Polygon',coordinates:p})>2*Math.PI)p=[r.slice().reverse()];return p});return {type:'MultiPolygon',coordinates:polys}}
+function topoFeature(topo,name){
+ const tr=topo.transform;const arcs=topo.arcs.map(a=>{let x=0,y=0;return a.map(p=>tr?(x+=p[0],y+=p[1],[x*tr.scale[0]+tr.translate[0],y*tr.scale[1]+tr.translate[1]]):p)});
+ const arc=i=>i<0?arcs[~i].slice().reverse():arcs[i];
+ const ring=ids=>{const out=[];ids.forEach((i,k)=>{const a=arc(i);out.push(...(k?a.slice(1):a))});return out};
+ const geom=g=>g.type==='GeometryCollection'?g.geometries.flatMap(geom):g.type==='Polygon'?[g.arcs.map(ring)]:g.type==='MultiPolygon'?g.arcs.map(p=>p.map(ring)):[];
+ return {type:'MultiPolygon',coordinates:geom(topo.objects[name])}}
+let LAND=null;
+function getLand(cb){
+ if(LAND)return cb(LAND);
+ try{const c=localStorage.getItem('viazza:land');if(c){LAND=topoFeature(JSON.parse(c),'land');return cb(LAND)}}catch(e){}
+ cb(fbLand());
+ fetch(LAND_URL).then(r=>r.json()).then(t=>{LAND=topoFeature(t,'land');try{localStorage.setItem('viazza:land',JSON.stringify(t))}catch(e){}cb(LAND)}).catch(()=>{});
+}
+function mountGlobe(el,pins,opt={}){
+ if(!window.G||!el)return null;
+ el.innerHTML='';
+ const S=Math.round(Math.min(el.clientWidth||300,opt.max||460));
+ const cv=document.createElement('canvas');const dpr=Math.min(3,devicePixelRatio||1);
+ cv.width=S*dpr;cv.height=S*dpr;cv.style.width=cv.style.height=S+'px';cv.setAttribute('role','img');cv.setAttribute('aria-label',opt.label||'Globo com as viagens');el.appendChild(cv);
+ const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+ const pad=Math.max(8,S*.06),R0=S/2-pad,cx=S/2,cy=S/2;
+ const proj=G.geoOrthographic().scale(R0).translate([cx,cy]).clipAngle(90).precision(.4);
+ const path=G.geoPath(proj,ctx);const grat=G.geoGraticule10();
+ const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+ const C={pin:'#FFFFFF',pinIn:getComputedStyle(document.documentElement).getPropertyValue('--brand').trim()||'#3A4420',next:'#F2A93B',home:'#FFFFFF'};
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const home=DB.cfg.home&&DB.cfg.home.lat!=null?DB.cfg.home:null;
+ let rot=opt.rotate||[45,-10],land=null,drag=null,sel=null,anim=null,auto=!reduce&&opt.auto!==false,last=0,phase=0,vel=0;
+ const vis=(lon,lat,m=.02)=>G.geoDistance([lon,lat],[-rot[0],-rot[1]])<Math.PI/2-m;
+ // vetor 3D já rotacionado (x direita, y cima, z para o observador)
+ function v3(lon,lat){const r=G.geoRotation(rot)([lon,lat]);const l=r[0]*Math.PI/180,p=r[1]*Math.PI/180;return [Math.cos(p)*Math.sin(l),Math.sin(p),Math.cos(p)*Math.cos(l)]}
+ const arcs=home?pins.filter(p=>Math.hypot(p.lon-home.lon,p.lat-home.lat)>.5).map(p=>{const f=G.geoInterpolate([home.lon,home.lat],[p.lon,p.lat]);const dist=G.geoDistance([home.lon,home.lat],[p.lon,p.lat]);return {p,f,h:Math.min(.32,.06+dist*.12)}}):[];
+ function drawArc(a){const pts=[];for(let i=0;i<=48;i++){const t=i/48,ll=a.f(t),v=v3(ll[0],ll[1]),k=1+Math.sin(Math.PI*t)*a.h;pts.push([cx+R0*k*v[0],cy-R0*k*v[1],v[2]+Math.sin(Math.PI*t)*a.h*.9])}
+  ctx.save();ctx.lineCap='round';
+  for(let i=1;i<pts.length;i++){const z=Math.min(pts[i][2],pts[i-1][2]);if(z<-.05)continue;ctx.beginPath();ctx.moveTo(pts[i-1][0],pts[i-1][1]);ctx.lineTo(pts[i][0],pts[i][1]);ctx.strokeStyle=`rgba(255,255,255,${.25+.5*Math.min(1,z+.3)})`;ctx.lineWidth=1.6;ctx.stroke()}
+  if(!reduce){const t=(phase*.35+a.p.lat*.01)%1,i=Math.floor(t*48);const q=pts[i];if(q&&q[2]>-.05){ctx.beginPath();ctx.arc(q[0],q[1],2.4,0,7);ctx.fillStyle='#fff';ctx.shadowColor='rgba(255,255,255,.9)';ctx.shadowBlur=8;ctx.fill()}}
+  ctx.restore()}
+ function pin(x,y,col,on,next){const k=on?1.25:1;ctx.save();ctx.translate(x,y);
+  if((on||next)&&!reduce){const r=8+((phase*.8)%1)*14;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.strokeStyle=`rgba(255,255,255,${.7*(1-((phase*.8)%1))})`;ctx.lineWidth=1.5;ctx.stroke()}
+  ctx.scale(k,k);ctx.beginPath();ctx.ellipse(0,1,5,2,0,0,7);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fill();
+  ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-3,-6,-9,-9,-9,-15);ctx.arc(0,-15,9,Math.PI,0);ctx.bezierCurveTo(9,-9,3,-6,0,0);ctx.fillStyle=col;ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;ctx.fill();ctx.shadowColor='transparent';
+  ctx.beginPath();ctx.arc(0,-15,3.6,0,7);ctx.fillStyle=next?'#fff':C.pinIn;ctx.fill();ctx.restore()}
+ function draw(){proj.rotate(rot);ctx.clearRect(0,0,S,S);
+  // atmosfera
+  let g=ctx.createRadialGradient(cx,cy,R0*.9,cx,cy,R0+pad);g.addColorStop(0,'rgba(120,200,255,.55)');g.addColorStop(.35,'rgba(120,200,255,.22)');g.addColorStop(1,'rgba(120,200,255,0)');
+  ctx.beginPath();ctx.arc(cx,cy,R0+pad,0,7);ctx.fillStyle=g;ctx.fill();
+  // oceano
+  g=ctx.createRadialGradient(cx-R0*.35,cy-R0*.4,R0*.1,cx,cy,R0);g.addColorStop(0,'#5FD0F0');g.addColorStop(.55,'#1E8CC4');g.addColorStop(1,'#0B3D74');
+  ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();path(grat);ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=.6;ctx.stroke();
+  if(land){ctx.beginPath();path(land);g=ctx.createLinearGradient(cx-R0,cy-R0,cx+R0,cy+R0);g.addColorStop(0,'#F4EBC8');g.addColorStop(.5,'#C9D79A');g.addColorStop(1,'#7FA36A');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=.8;ctx.stroke()}
+  // luz: brilho e lado da noite
+  g=ctx.createRadialGradient(cx-R0*.45,cy-R0*.5,0,cx-R0*.45,cy-R0*.5,R0*1.1);g.addColorStop(0,'rgba(255,255,255,.35)');g.addColorStop(.35,'rgba(255,255,255,.06)');g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=g;ctx.fill();
+  g=ctx.createRadialGradient(cx-R0*.3,cy-R0*.3,R0*.5,cx,cy,R0*1.02);g.addColorStop(0,'rgba(5,20,50,0)');g.addColorStop(1,'rgba(5,20,50,.45)');
+  ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();path({type:'Sphere'});ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.stroke();
+  arcs.forEach(drawArc);
+  if(home&&vis(home.lon,home.lat)){const [x,y]=proj([home.lon,home.lat]);ctx.beginPath();ctx.arc(x,y,4.5,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=C.pinIn;ctx.stroke()}
+  pins.filter(p=>vis(p.lon,p.lat)).sort((a,b)=>(a===sel)-(b===sel)).forEach(p=>{const [x,y]=proj([p.lon,p.lat]);pin(x,y,p.next?C.next:C.pin,p===sel,p.next)})}
+ let onScreen=true;if('IntersectionObserver' in window){new IntersectionObserver(e=>{onScreen=e[0].isIntersecting}).observe(cv)}
+ function loop(ts){if(!cv.isConnected)return;if(document.hidden||!onScreen){last=0;requestAnimationFrame(loop);return}const dt=Math.min(50,ts-(last||ts));last=ts;phase+=dt/1000;
+  if(anim){const k=Math.min(1,(ts-anim.t0)/950),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;rot=[anim.a[0]+anim.d[0]*e,anim.a[1]+anim.d[1]*e];if(k>=1)anim=null}
+  else if(!drag&&Math.abs(vel)>.01){rot[0]+=vel*dt;vel*=.94}
+  else if(auto&&!drag){rot[0]+=dt*.008}
+  if(!reduce||anim||drag)draw();
+  requestAnimationFrame(loop)}
+ function flyTo(p){sel=p;auto=false;vel=0;const a=[...rot],b=[-p.lon,-Math.max(-60,Math.min(60,p.lat))];const d0=((b[0]-a[0])%360+540)%360-180;
+  if(reduce){rot=b;draw();return}anim={t0:performance.now(),a,d:[d0,b[1]-a[1]]}}
+ if(opt.interactive!==false){
+  cv.style.touchAction='none';cv.tabIndex=0;
+  let lx=0,lt=0;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,r:[...rot],moved:0};lx=e.clientX;lt=performance.now();vel=0;cv.setPointerCapture(e.pointerId);anim=null});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));const k=90/R0;rot=[drag.r[0]+dx*k,Math.max(-75,Math.min(75,drag.r[1]-dy*k))];const now=performance.now();if(now>lt){vel=(e.clientX-lx)*k/(now-lt);lx=e.clientX;lt=now}auto=false;draw()});
+  const end=e=>{const d=drag;drag=null;if(!d)return;if(d.moved>6)return;vel=0;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+   let best=null,bd=24;pins.filter(p=>vis(p.lon,p.lat)).forEach(p=>{const [px,py]=proj([p.lon,p.lat]);const dd=Math.hypot(px-x,py-15-y);if(dd<bd){bd=dd;best=p}});
+   if(best){flyTo(best);opt.onPick&&opt.onPick(best)}};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',()=>{drag=null});
+  cv.addEventListener('keydown',e=>{if(!pins.length)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=(pins.indexOf(sel)+(e.key==='ArrowRight'?1:pins.length-1))%pins.length;flyTo(pins[i]);opt.onPick&&opt.onPick(pins[i]);e.preventDefault()}});
+ }
+ getLand(l=>{land=l;draw()});
+ requestAnimationFrame(loop);
+ return {flyTo,redraw:draw}}
+
+/* ================= ROTEAMENTO ================= */
+let R={};
+function parse(){const h=(location.hash||'#/').slice(1).split('/').filter(Boolean);R={page:['ajustes','mundo','t'].includes(h[0])?h[0]:'home',trip:h[0]==='t'?h[1]:null,tab:h[2]||'hoje',sub:h[3]||''};if(R.page==='t'&&!get(R.trip))R={page:'home'}}
+window.addEventListener('hashchange',()=>{closeSheet(true);go(render)});
+window.addEventListener('scroll',()=>$('#nav').classList.toggle('scrolled',scrollY>30),{passive:true});
+const nav=(l,mid,r)=>{$('#navL').innerHTML=l||'';$('#navMid').textContent=mid||'';$('#navR').innerHTML=r||''};
+const syncBtn=()=>`<a class="circ" href="#/ajustes" aria-label="Sincronização">${syncOn()?'<span class="syncdot"></span>':ic('gear')}</a>`;
+
+function render(){
+ parse();ensureCards();
+ applyTheme();document.documentElement.style.setProperty('--h',R.page==='t'?(get(R.trip).hue||195):THEMES[themeKey()][7]);
+ const app=$('#app');const tb=$('#tabbar');
+ if(R.page==='ajustes'){tb.classList.add('hidden');app.innerHTML=vSettings();nav(`<a class="navbtn" href="#/">${ic('back')}Viagens</a>`,'Ajustes','');}
+ else if(R.page==='mundo'){tb.classList.add('hidden');app.innerHTML=vWorld();nav(`<a class="navbtn" href="#/">${ic('back')}Viagens</a>`,'Meu mundo',`<button class="circ solid" data-act="newPast" aria-label="Adicionar viagem feita">${ic('plus')}</button>`)}
+ else if(R.page==='t'){const t=get(R.trip);renderTab(t);tabbar(t)}
+ else{tb.classList.add('hidden');app.innerHTML=vHome();nav(`<img class="logo" src="${logoSrc()}" alt="Viazza">`,'Viagens',`<span style="display:flex;gap:10px">${syncBtn()}<button class="circ solid" data-act="newTrip" aria-label="Nova viagem">${ic('plus')}</button></span>`)}
+ app.firstElementChild&&app.firstElementChild.classList.add('view');
+ setSync(syncOn()?(syncState==='off'?'':syncState):'off');
+}
+function tabbar(t){
+ const tb=$('#tabbar');tb.classList.remove('hidden');
+ const pend=all(t.id,'item').filter(i=>i.status==='pend').length;
+ const T=[['hoje','home','Agora'],['plano','route','Plano'],['malas','suitcase','Malas'],['gastos','wallet','Gastos'],['mais','grid','Mais']];
+ tb.innerHTML=T.map(([k,i,n])=>`<a href="#/t/${t.id}/${k}" ${R.tab===k?'aria-current="page"':''}><span class="ti">${ic(i)}</span><span class="tl">${n}</span>${k==='plano'&&pend?`<span class="b">${pend}</span>`:''}</a>`).join('');
+}
+function renderTab(t){
+ const app=$('#app');const back=`<a class="navbtn" href="#/">${ic('back')}Viagens</a>`;
+ const plus=a=>`<button class="circ" data-act="${a}" aria-label="Adicionar">${ic('plus')}</button>`;
+ const V={hoje:[vToday,''],plano:[vPlan,plus('newItem')],malas:[vLists,plus('newList')],gastos:[vSpend,plus('newExp')],mais:[vMore,'']};
+ if(R.tab==='mais'&&R.sub){const S={pessoas:[vPeople,plus('newPerson'),'Viajantes'],reservas:[vWallet,'','Reservas'],pagar:[vPay,plus('newCard'),'Pagamentos'],info:[vInfo,plus('newInfo'),'Informações'],viagem:[vTripSet,'','Ajustes da viagem']}[R.sub]||[vMore,''];
+  app.innerHTML=S[0](t);nav(`<a class="navbtn" href="#/t/${t.id}/mais">${ic('back')}Mais</a>`,S[2]||'',S[1]);return}
+ const v=V[R.tab]||V.hoje;app.innerHTML=v[0](t);nav(back,t.name,`<span style="display:flex;gap:8px">${syncBtn()}${v[1]}</span>`);
+ if(R.tab==='plano'){const b=document.querySelector('.seg [aria-pressed=true]');b&&b.scrollIntoView({inline:'center',block:'nearest'})}
+}
+
+/* ================= TELA: VIAGENS ================= */
+/* ================= TEMAS ================= */
+const THEMES={
+ marinho:['Marinho','#0A1A5C','#2C4BC4','#ECE7DF','#F8F5EF','#060B22','#0F1838',228],
+ patagonia:['Patagônia','#0B4A52','#2A9AA0','#ECE8E1','#F8F6F1','#04191C','#0B2A2E',186],
+ terracota:['Terracota','#7E2E17','#D0673E','#F2EBE2','#FBF7F2','#160B07','#2A1710',16],
+ safari:['Safari','#3A4420','#8A9A4A','#EFEBDF','#FAF8F1','#10120A','#1F2313',75],
+ noite:['Grafite + coral','#16171C','#FF6A4D','#F1EFEC','#FBFAF8','#0B0B0E','#18191F',8],
+ lupino:['Lupino','#2E1F66','#8C6BE0','#EEEAF5','#FAF8FD','#0D0A1E','#1B1538',262]};
+const themeKey=()=>THEMES[DB.cfg.theme]?DB.cfg.theme:'safari';
+function applyTheme(){const x=THEMES[themeKey()],s=document.documentElement.style;
+ [['--brand',1],['--brand-2',2],['--bg-l',3],['--card-l',4],['--bg-d',5],['--card-d',6]].forEach(([k,i])=>s.setProperty(k,x[i]));
+ const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=dark?x[5]:x[3])}
+const logoSrc=()=>`icons/temas/${themeKey()}.png`;
+
+/* ================= TELA: VIAGENS ================= */
+const placeOf=t=>{const p=String(t.dest||t.name||'').split(',');return {city:p[0].trim(),rest:p.slice(1).join(',').trim()}};
+const nDays=t=>dayRange(t.start,t.end).length;
+const isPast=t=>todayIn(t)>t.end;
+const stars=n=>n?`<span class="stars" aria-label="${n} de 5">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`:'';
+function pass(t){const st=tripStatus(t),p=placeOf(t),sc=sceneOf(t);
+ return `<a class="pass" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}"><div class="pmain"><span class="plab">Passe de viagem</span><h3 class="pname${p.city.length>14?' long':''}${p.city.length>20?' xlong':''}">${esc(p.city)}</h3><span class="psub">${esc(p.rest||t.name)}</span>
+ <div class="pfeat"><span>${ic('cal')}<b>${nDays(t)} dias</b><i>${dShort(t.start)} – ${dShort(t.end)}</i></span><span>${ic('people')}<b>${all(t.id,'person').length||'—'}</b><i>viajantes</i></span><span>${ic('wallet')}<b>${esc(t.loc||'BRL')}</b><i>moeda</i></span></div>${barcode(t.id)}</div>
+ <div class="pstub">${stubArt(sc)}<span class="pbadge">${st==='Acontecendo'?'<span class="dot"></span>':''}${st}</span></div></a>`}
+function worldStats(){const P=trips().filter(isPast);const cs=new Set(P.map(t=>t.cc||t.country||placeOf(t).rest).filter(Boolean));const cities=new Set(P.map(t=>placeOf(t).city.toLowerCase()));
+ return {trips:P.length,countries:cs.size,cities:cities.size,days:P.reduce((s,t)=>s+nDays(t),0)}}
+const pinsOf=()=>trips().filter(t=>t.lat!=null).map(t=>({id:t.id,lat:t.lat,lon:t.lon,next:!isPast(t),t}));
+function vWelcome(){
+ return `<div class="welcome"><img class="dio" src="img/ilha-lagos.webp" alt="" width="1080" height="750"><h1>Bem-vindo ao Viazza</h1><p>Roteiro, reservas, malas, gastos e o melhor cartão para pagar. Tudo da viagem da família em um só lugar.</p>
+ <div class="group form"><label><span>Seu nome</span><input id="welName" placeholder="Como você se chama?" maxlength="30" autocomplete="given-name"></label></div>
+ <button class="pbtn" data-act="welcomeGo">${ic('plus')}Planejar a primeira viagem</button>
+ <div class="group" style="margin-top:14px"><label class="row" style="cursor:pointer"><span class="tile">${ic('doc')}</span><span class="txt"><span class="tt">Tenho um arquivo de viagem</span><span class="dd">Importar .viazza.json</span></span><input type="file" accept=".json,application/json" data-act="import" class="fileover" aria-label="Importar arquivo de viagem"></label>
+ <a class="row" href="#/ajustes"><span class="tile t-moss">${ic('cloud')}</span><span class="txt"><span class="tt">Minha família já usa o Viazza</span><span class="dd">Ligar a sincronização com a planilha</span></span><span class="chev">${ic('chev')}</span></a></div></div>`}
+function vHome(){
+ const T=trips();if(!T.length&&!DB.cfg.name&&!DB.ui.welcomed)return vWelcome();const nm=(DB.cfg.name||'').split(' ')[0];
+ const up=T.filter(t=>!isPast(t)),past=T.filter(isPast).sort((a,b)=>b.start.localeCompare(a.start)),w=worldStats();
+ setTimeout(()=>{geocodeAll();mountGlobe($('#miniGlobe'),pinsOf(),{max:132,interactive:false,label:'Globo com os lugares visitados'})},0);
+ return `<div><div class="hello"><div><h1>Olá${nm?', '+esc(nm):''} 👋</h1><p>${up.length?'Pronto para a próxima viagem?':T.length?'Que tal planejar a próxima?':'Vamos planejar a primeira viagem?'}</p></div></div>
+ ${up.length?`<div class="passes">${up.map(pass).join('')}</div>`:`<div class="empty"><b>${T.length?'Nenhuma viagem marcada':'Nenhuma viagem ainda'}</b>Crie uma viagem com o botão + ${T.length?'':'ou importe um arquivo .viazza.json em Ajustes'}.</div><button class="pbtn" data-act="newTrip">${ic('plus')}Nova viagem</button>`}
+ <a class="worldcard" href="#/mundo"><div id="miniGlobe" class="mglobe"></div><div class="wtxt"><span class="plab">Meu mundo</span><b>${w.trips?`${w.trips} ${w.trips===1?'viagem feita':'viagens feitas'}`:'Seu mapa de viagens'}</b><span>${w.trips?`${w.countries} ${w.countries===1?'país':'países'} · ${w.days} dias na estrada`:'Marque os lugares que você já visitou'}</span><span class="go">Abrir o globo ${ic('chev')}</span></div></a>
+ ${past.length?`<h2 class="h2">Já feitas<a class="act" href="#/mundo">Ver todas</a></h2><div class="group">${past.slice(0,3).map(histRow).join('')}</div>`:''}
+ <p class="foot">${syncOn()?'<span class="syncdot"></span> Sincronização ligada':'Dados salvos neste aparelho. Ligue a sincronização em Ajustes para compartilhar com a família.'}</p></div>`;
+}
+const histRow=t=>{const p=placeOf(t);return `<a class="row" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}"><span class="thumb"><img src="img/ilha-${sceneOf(t)}-p.webp" alt="" loading="lazy"></span><span class="txt"><span class="tt">${esc(t.name)}</span><span class="dd">${esc(p.city)}${p.rest?', '+esc(p.rest):''} · ${MES[dObj(t.start).getUTCMonth()]} ${dObj(t.start).getUTCFullYear()} · ${nDays(t)} dias</span>${stars(t.rating)}</span><span class="chev">${ic('chev')}</span></a>`};
+
+/* ================= TELA: MEU MUNDO ================= */
+function vWorld(){
+ const T=trips(),past=T.filter(isPast).sort((a,b)=>b.start.localeCompare(a.start)),w=worldStats();
+ const miss=T.filter(t=>t.lat==null).length;
+ const years=[...new Set(past.map(t=>t.start.slice(0,4)))];
+ setTimeout(()=>{geocodeAll();const ps=pinsOf();const first=ps.find(p=>!p.next)||ps[0];
+  const gl=mountGlobe($('#bigGlobe'),ps,{max:420,rotate:first?[-first.lon,-Math.max(-60,Math.min(60,first.lat))]:[50,-15],onPick:p=>pickCard(p.t)});
+  window._globe=gl},0);
+ return `<div><h1 class="ltitle">Meu mundo</h1><p class="lsub">Arraste o globo e toque em um pin para ver a viagem.</p>
+ <div class="globecard"><div id="bigGlobe" class="bglobe"></div><div class="legend"><span><i style="background:var(--brand)"></i>Visitados</span><span><i style="background:#E8962C"></i>Próximas</span></div><div id="pick" class="pick" aria-live="polite"></div></div>
+ ${!(DB.cfg.home&&DB.cfg.home.lat!=null)&&T.length?`<a class="tipbar" href="#/ajustes">${ic('route')}<span>Informe sua cidade de origem em Ajustes para ver as rotas das viagens no globo.</span>${ic('chev')}</a>`:''}
+ ${miss?`<p class="note">${miss} ${miss===1?'viagem ainda não aparece':'viagens ainda não aparecem'} no globo: o lugar é localizado pela internet a partir do destino.</p>`:''}
+ <div class="stats"><a>${ic('route')}<b>${w.trips}</b>Viagens</a><a>${ic('flag')}<b>${w.countries}</b>Países</a><a>${ic('pin')}<b>${w.cities}</b>Cidades</a><a>${ic('cal')}<b>${w.days}</b>Dias</a></div>
+ <h2 class="h2">Histórico<button class="act" data-act="newPast">Adicionar</button></h2>
+ ${past.length?years.map(y=>`<div class="group"><div class="ghead"><span class="t">${y}</span></div>${past.filter(t=>t.start.startsWith(y)).map(histRow).join('')}</div>`).join(''):`<div class="empty"><b>Nenhuma viagem feita ainda</b>Adicione as viagens que vocês já fizeram para preencher o globo.</div>`}
+ <button class="pbtn ghost" data-act="newPast">${ic('plus')}Adicionar viagem que já fiz</button></div>`}
+function pickCard(t){const el=$('#pick');if(!el)return;const p=placeOf(t);
+ el.innerHTML=`<a class="row" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}"><span class="thumb"><img src="img/ilha-${sceneOf(t)}-p.webp" alt=""></span><span class="txt"><span class="tt">${esc(t.name)}</span><span class="dd">${esc(p.city)}${t.country?', '+esc(t.country):''} · ${dShort(t.start)}/${dObj(t.start).getUTCFullYear()} · ${nDays(t)} dias</span>${stars(t.rating)}${t.memo?`<span class="dd memo">“${esc(t.memo)}”</span>`:''}</span><span class="chev">${ic('chev')}</span></a>`;el.classList.add('on')}
+
+/* ================= VIAJANTES ================= */
+function vPeople(t){const P=all(t.id,'person').sort((a,b)=>(a.order||0)-(b.order||0));
+ return `<div><h1 class="ltitle">Viajantes</h1><p class="lsub">Quem vai e qual documento cada um leva. Não guarde números de documentos aqui.</p>
+ <div class="group">${P.map(x=>{const warn=x.valid&&x.valid<t.end;return `<button class="row" data-act="openPerson" data-id="${x.id}"><span class="avatar" style="--h:${(hash(x.name)%360)}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><span class="txt"><span class="tt">${esc(x.name)}</span><span class="dd">${esc(x.doc||'Documento não definido')}${x.valid?' · válido até '+dShort(x.valid)+'/'+x.valid.slice(0,4):''}${x.note?' · '+esc(x.note):''}</span></span>${warn?'<span class="status s-pend">Vence antes</span>':x.valid?'<span class="status s-ok">OK</span>':''}</button>`}).join('')||`<div class="row"><span class="txt"><span class="dd">Ninguém ainda. Toque em + para adicionar.</span></span></div>`}</div>
+ <p class="note">Menores de 18 anos viajando ao exterior precisam de RG emitido há menos de 10 anos ou passaporte. Certidão de nascimento não vale para sair do Brasil.</p></div>`}
+function sheetPerson(t,x){x=x||{name:'',doc:'RG',valid:'',note:''};
+ openSheet(x.id?'Editar viajante':'Novo viajante',`<div class="group form">${F('Nome','name',x.name,{req:1,ph:'Yasmin'})}${F('Documento','doc',x.doc,{sel:[['RG','RG'],['Passaporte','Passaporte'],['CNH','CNH'],['Outro','Outro']]})}${F('Válido até','valid',x.valid,{type:'date'})}${F('Observação','note',x.note,{ph:'Assento na janela, cadeirinha…'})}</div>${x.id?`<button class="pbtn danger" data-act="delPerson" data-id="${x.id}">${ic('trash')}Remover</button>`:''}`,
+ ()=>{if(!fv('name')){toast('Informe o nome',false);return false}put({...x,coll:'person',trip:t.id,name:fv('name'),doc:fv('doc'),valid:fv('valid'),note:fv('note'),order:x.order??all(t.id,'person').length});toast('Viajante salvo')})}
+
+/* ================= RESERVAS (carteira) ================= */
+function vWallet(t){const its=sortedItems(t).filter(i=>i.code||i.type==='stay');
+ return `<div><h1 class="ltitle">Reservas</h1><p class="lsub">Toque no código para copiar. Mostre na hora do check-in.</p>
+ ${its.length?`<div class="wallet">${its.map(i=>`<div class="wpass" style="--h:${+t.hue||195}"><div class="wtop">${tile(i.type)}<span class="txt"><span class="k">${TYPES[i.type]?.n||'Reserva'} · ${dLabel(i.date)}${i.time?' · '+esc(i.time):''}</span><span class="tt">${esc(i.title)}</span></span></div>
+ <div class="wbot">${i.code?`<button class="wcode" data-act="copy" data-v="${esc(i.code)}" aria-label="Copiar código ${esc(i.code)}"><span>Código</span><b>${esc(i.code)}</b></button>`:'<span class="dd">Sem código cadastrado</span>'}${i.status==='pend'?'<span class="status s-pend">Pendente</span>':i.status==='ok'?'<span class="status s-ok">Confirmado</span>':''}<button class="chip" data-act="openItem" data-id="${i.id}">${ic('info')}Detalhes</button></div></div>`).join('')}</div>`:`<div class="empty"><b>Nenhuma reserva</b>Itens de voo, hospedagem, carro ou com código aparecem aqui.</div>`}</div>`}
+
+/* ================= CONVERSOR ================= */
+function converter(t){const cur=DB.ui['cv:'+t.id]||t.loc||'USD';const v=DB.ui['cvv:'+t.id]||'';
+ return `<div class="conv"><div class="cvin"><div class="cvcur" role="group" aria-label="Moeda">${[...new Set([t.loc,'USD','BRL'])].map(c=>`<button type="button" data-act="cvCur" data-c="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join('')}</div><input id="cvv" inputmode="decimal" data-act="cvv" placeholder="0" value="${esc(v)}" aria-label="Valor em ${esc(cur)}"></div><div id="cvout" class="cvout">${convOut(t)}</div></div>`}
+function convOut(t){const cur=DB.ui['cv:'+t.id]||t.loc||'USD';const v=num(DB.ui['cvv:'+t.id]||'');if(!isFinite(v)||v<=0)return `<span>Digite um valor para converter pelas cotações da viagem.</span>`;
+ const brl=toBRL(t,{v,cur}),f=(x,c)=>`<b>${esc(c)} ${x.toLocaleString('pt-BR',{maximumFractionDigits:x<100?2:0})}</b>`;
+ return [cur!=='BRL'?f(brl,'R$'):'',cur!=='USD'?f(brl/(t.rUsd||5.8),'US$'):'',cur!==t.loc&&t.loc!=='BRL'&&t.loc!=='USD'?f(brl*(t.rLoc||1),t.loc):''].filter(Boolean).join('')}
+
+/* ================= CALENDÁRIO (.ics) ================= */
+function exportIcs(t){const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const e=s=>String(s||'').replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+ const ev=sortedItems(t).map(i=>{const s=i.time?at(t,i.date,i.time):null;
+  return ['BEGIN:VEVENT',`UID:${i.id}@viazza`,`DTSTAMP:${z(new Date())}`,s?`DTSTART:${z(s)}`:`DTSTART;VALUE=DATE:${i.date.replace(/-/g,'')}`,s?`DTEND:${z(new Date(s.getTime()+36e5))}`:`DTEND;VALUE=DATE:${addDays(i.date,1).replace(/-/g,'')}`,`SUMMARY:${e(i.title)}`,i.place?`LOCATION:${e(i.place)}`:'',`DESCRIPTION:${e([i.code?'Código: '+i.code:'',i.note].filter(Boolean).join('\n'))}`,...(i.crit&&s?['BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${e(i.title)}`,'TRIGGER:-PT2H','END:VALARM']:[]),'END:VEVENT'].filter(Boolean).join('\r\n')});
+ download(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Viazza//PT-BR\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:${e(t.name)}\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`,'text/calendar',(t.name||'viagem').replace(/[^\w-]+/g,'-').toLowerCase()+'.ics');
+ toast('Calendário gerado')}
+function download(text,type,name){const blob=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+
+/* ================= TELA: AGORA ================= */
+function sortedItems(t){return all(t.id,'item').filter(i=>i.date).sort((a,b)=>(a.date+(a.time||'00:00')).localeCompare(b.date+(b.time||'00:00')))}
+function ring(p){const r=18,c=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 46 46"><circle class="bgc" cx="23" cy="23" r="${r}"/><circle class="fg" cx="23" cy="23" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-Math.max(0,Math.min(1,p)))}"/></svg>`}
+/* ---------- clima (Open-Meteo, sem chave) ---------- */
+const WX=c=>c===0?['sun','Céu limpo']:c<=2?['cloudsun','Poucas nuvens']:c<=48?['cloudy','Nublado']:c<=67||(c>=80&&c<=82)?['rain','Chuva']:c<=86?['snow','Neve']:['rain','Tempestade'];
+async function loadWx(t){
+ DB.ui.wx=DB.ui.wx||{};const w=DB.ui.wx[t.id];if(w&&Date.now()-w.ts<3*3600e3&&w.q===t.dest)return;if(loadWx.busy)return;loadWx.busy=1;
+ try{const g=await geocode(t);if(g.lat==null)throw 0;const lat=g.lat,lon=g.lon;
+  const f=await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max&timezone=auto&forecast_days=5`)).json();
+  DB.ui.wx[t.id]={ts:Date.now(),q:t.dest,lat,lon,t:Math.round(f.current.temperature_2m),c:f.current.weather_code,days:f.daily.time.map((d,i)=>[d,f.daily.weather_code[i],Math.round(f.daily.temperature_2m_max[i])])};save();
+  if(R.page==='t'&&R.trip===t.id&&R.tab==='hoje'&&!sheetOpen())render();
+ }catch(e){}loadWx.busy=0}
+function wxCard(t){const w=(DB.ui.wx||{})[t.id];if(!w)return '';const [i,l]=WX(w.c);
+ return `<div class="wx"><div class="now">${ic(i)}<b>${w.t}°</b><span>${l}</span></div><div class="days">${w.days.map(d=>`<div>${WD[dObj(d[0]).getUTCDay()]}${ic(WX(d[1])[0])}<b>${d[2]}°</b></div>`).join('')}</div><div class="where">Agora em ${esc(placeOf(t).city)}</div></div>`}
+function vToday(t){
+ loadWx(t);
+ const its=sortedItems(t),now=new Date();let ci=-1;its.forEach((x,j)=>{if(at(t,x.date,x.time)<=now)ci=j});
+ const first=its[0],start=first?at(t,first.date,first.time):at(t,t.start,'00:00'),last=its[its.length-1],end=last?at(t,last.date,last.time):at(t,t.end,'23:59');
+ let fl='';
+ if(now<start){const tot=Math.max(1,30*864e5);fl=`<div class="float tr"><div class="frow">${ring(1-(start-now)/tot)}<div><div class="k">Faltam</div><b>${dur(start-now)}</b></div></div></div>${first?`<div class="float bl"><div class="k">Primeiro passo</div><b>${esc(first.title)}</b><span>${dLabel(first.date)}${first.time?' · '+esc(first.time):''}</span></div>`:''}`}
+ else if(now>end){fl=`<div class="float bl"><div class="k">Viagem concluída ${stars(t.rating)}</div>${t.memo?`<span class="memo">“${esc(t.memo)}”</span>`:`<b>Como foi?</b><span>${t.rating?'Guarde uma lembrança desta viagem.':'Dê uma nota e guarde uma lembrança.'}</span><div class="acts"><button class="gbtn" data-act="editTrip">${ic('edit')}Avaliar</button></div>`}</div>`}
+ else{const c=its[ci],n=its[ci+1],p=n?(now-at(t,c.date,c.time))/(at(t,n.date,n.time)-at(t,c.date,c.time)):1;
+  fl=`${n?`<div class="float tr"><div class="frow">${ring(p)}<div><div class="k">Próximo em</div><b>${dur(at(t,n.date,n.time)-now)}</b><span>${esc(n.title)}</span></div></div></div>`:''}<div class="float bl"><div class="k">Agora · desde ${esc(c.time||'')}</div><b>${esc(c.title)}</b>${c.place?`<span>${esc(c.place)}</span>`:''}<div class="acts">${safeUrl(c.map)?`<a class="gbtn" href="${esc(safeUrl(c.map))}">${ic('map')}Mapa</a>`:''}<button class="gbtn" data-act="openItem" data-id="${c.id}">${ic('info')}Detalhes</button></div></div>`}
+ const pend=its.filter(i=>i.status==='pend');
+ const checks=all(t.id,'check'),done=checks.filter(c=>c.done).length;
+ const spent=all(t.id,'exp').reduce((s,e)=>s+toBRL(t,e),0);
+ const next=its.filter(i=>at(t,i.date,i.time)>now).slice(0,4);const p=placeOf(t);
+ return `<div><div class="thead"><span class="plab">Sua viagem</span><h1 class="${p.city.length>12?'long':''}">${esc(p.city)}</h1><div class="loc">${ic('pin')}${esc(p.rest?p.rest+' · ':'')}${dShort(t.start)} – ${dShort(t.end)}</div></div>
+ ${wxCard(t)}
+ <div class="dcard">${diorama(sceneOf(t))}${fl}</div>
+ <div class="stats"><a href="#/t/${t.id}/plano">${ic('bolt')}<b style="color:${pend.length?'#B66D10':'var(--moss)'}">${pend.length}</b>Pendências</a><a href="#/t/${t.id}/malas">${ic('suitcase')}<b>${checks.length?Math.round(done/checks.length*100):0}%</b>Malas</a><a href="#/t/${t.id}/gastos">${ic('wallet')}<b>${brl0(spent)}</b>Gasto</a><a href="#/t/${t.id}/mais/pagar">${ic('card')}<b>${cards().length?esc((bestCard(t).name||'—').split(' ')[0]):'Definir'}</b>Cartão</a></div>
+ <div class="quick" role="group" aria-label="Atalhos"><button data-act="importOpen">${ic('doc')}<span>Importar reserva</span></button><button data-act="newExp">${ic('wallet')}<span>Lançar gasto</span></button><a href="#/t/${t.id}/mais/reservas">${ic('card')}<span>Reservas</span></a><a href="#/t/${t.id}/malas">${ic('suitcase')}<span>Malas</span></a></div>
+ ${pend.length?`<h2 class="h2">Resolver antes</h2><div class="group">${pend.map(rowItem(t)).join('')}</div>`:''}
+ <h2 class="h2">A seguir<a class="act" href="#/t/${t.id}/plano">Ver plano</a></h2><div class="group">${next.length?next.map(i=>`<button class="row" data-act="openItem" data-id="${i.id}">${tile(i.type,1)}<span class="txt"><span class="tt">${esc(i.title)}</span><span class="dd">${dLabel(i.date)}${i.time?' · '+esc(i.time):''}${i.place?' · '+esc(i.place):''}</span></span><span class="chev">${ic('chev')}</span></button>`).join(''):`<div class="row"><span class="txt"><span class="dd">Nada agendado. Adicione itens na aba Plano.</span></span></div>`}</div></div>`;
+}
+
+/* ================= TELA: PLANO ================= */
+const rowItem=t=>i=>`<button class="row" data-act="openItem" data-id="${i.id}">${tile(i.type)}<span class="txt"><span class="tt">${esc(i.title)}</span><span class="dd">${dShort(i.date)} ${esc(i.time||'')}${i.place?' · '+esc(i.place):''}</span></span><span class="status s-pend">Pendente</span></button>`;
+function vPlan(t){
+ const days=dayRange(t.start,t.end);const its=sortedItems(t);
+ its.forEach(i=>{if(!days.includes(i.date))days.push(i.date)});days.sort();
+ const td=todayIn(t);let sel=DB.ui['day:'+t.id];if(!days.includes(sel))sel=days.includes(td)?td:days[0];DB.ui['day:'+t.id]=sel;
+ const now=new Date();let ci=-1;its.forEach((x,j)=>{if(at(t,x.date,x.time)<=now)ci=j});const cur=its[ci];
+ const segs=days.map(d=>{const o=dObj(d);return `<button type="button" data-act="day" data-d="${d}" aria-pressed="${d===sel}" class="${d===td?'today':''}"><b>${o.getUTCDate()}</b><span>${WD[o.getUTCDay()]}</span></button>`}).join('');
+ const g=all(t.id,'day').find(x=>x.date===sel);
+ const guide=g?`<div class="dayguide"><div class="k">${dLabel(sel)}</div><h3>${esc(g.title)}</h3>${g.drive?`<div class="dd">${esc(g.drive)}</div>`:''}${(g.blocks||[]).length?`<div class="blocks">${g.blocks.map(b=>`<div><b>${esc(b[0])}</b><span>${esc(b[1])}</span></div>`).join('')}</div>`:''}<div class="tips">${g.tips?`<div class="tipc"><span class="tile t-lup">${ic('kid')}</span><div><b>Com as crianças</b>${esc(g.tips)}</div></div>`:''}${g.rain?`<div class="tipc"><span class="tile t-lake">${ic('rain')}</span><div><b>Se chover</b>${esc(g.rain)}</div></div>`:''}${g.cost?`<div class="tipc"><span class="tile t-sun">${ic('wallet')}</span><div><b>Custo estimado</b>${esc(g.cost)}</div></div>`:''}</div></div>`:'';
+ const list=its.filter(i=>i.date===sel);
+ return `<div><h1 class="ltitle">Plano</h1><p class="lsub">${esc(dLabel(sel))}</p><div class="seg" role="group" aria-label="Dias">${segs}</div>${guide}
+ <div class="tl"><div class="group">${list.length?list.map(i=>`<div class="row ${i.done?'done':''} ${cur&&cur.id===i.id?'cur':''} ${i.crit?'crit':''}"><span class="time">${esc(i.time||'')}</span>${tile(i.type)}<button class="txt" data-act="openItem" data-id="${i.id}" style="all:unset;flex:1;display:grid;gap:1px;cursor:pointer"><span class="tt">${esc(i.title)}${i.code?`<span class="code">${esc(i.code)}</span>`:''}</span>${i.place?`<span class="dd">${esc(i.place)}</span>`:''}${i.status==='pend'?'<span><span class="status s-pend">Pendente</span></span>':''}</button><button class="chip ${i.done?'on':''}" data-act="toggleDone" data-id="${i.id}" aria-label="${i.done?'Desmarcar':'Marcar como feito'}">${ic('check')}</button></div>`).join(''):`<div class="row"><span class="txt"><span class="dd">Nada neste dia. Toque em + para adicionar.</span></span></div>`}</div></div>
+ <button class="pbtn ghost" data-act="newItem">${ic('plus')}Adicionar ao ${dShort(sel)}</button>${g?'':`<button class="pbtn ghost" data-act="newDay" style="margin-top:8px">${ic('edit')}Escrever guia do dia</button>`}</div>`;
+}
+
+/* ================= TELA: MALAS ================= */
+function vLists(t){
+ const L=all(t.id,'list').sort((a,b)=>(a.order||0)-(b.order||0));const C=all(t.id,'check');
+ const edit=DB.ui.editLists;
+ return `<div><h1 class="ltitle">Malas e listas</h1><p class="lsub" style="display:flex;justify-content:space-between"><span>${C.filter(c=>c.done).length} de ${C.length} itens prontos</span><button class="h2 act" style="all:unset;color:var(--lake-2);cursor:pointer;font-weight:600" data-act="editLists">${edit?'OK':'Editar'}</button></p>
+ ${L.map(l=>{const it=C.filter(c=>c.list===l.id).sort((a,b)=>(a.order||0)-(b.order||0)),n=it.filter(c=>c.done).length;
+ return `<div class="group"><div class="ghead"><span class="t">${esc(l.title)}</span>${edit?`<button class="mini-del" data-act="delList" data-id="${l.id}" aria-label="Apagar lista">${ic('trash')}</button>`:`<span class="status ${it.length&&n===it.length?'s-ok':'s-pend'}">${n}/${it.length}</span>`}</div><div style="padding:0 16px 6px"><div class="bar"><i style="width:${it.length?n/it.length*100:0}%"></i></div></div>
+ ${it.map(c=>`<label class="row lrow ${c.done?'x':''}"><input class="ck" type="checkbox" data-act="check" data-id="${c.id}" ${c.done?'checked':''}><span class="txt"><span class="tt" style="font-weight:400">${esc(c.text)}</span>${c.by&&c.done?`<span class="dd">por ${esc(c.by)}</span>`:''}</span>${edit?`<button class="mini-del" data-act="delCheck" data-id="${c.id}" aria-label="Apagar item">${ic('trash')}</button>`:''}</label>`).join('')}
+ <form class="row" data-act="addCheck" data-list="${l.id}"><span style="width:24px;display:grid;place-items:center;color:var(--lake-2)">${ic('plus')}</span><input name="t" placeholder="Novo item" aria-label="Novo item em ${esc(l.title)}" style="flex:1;border:0;background:none;outline:none;font-size:17px;color:var(--ink)" maxlength="140"></form></div>`}).join('')||`<div class="empty"><b>Sem listas</b>Toque em + para criar a primeira.</div>`}
+ ${edit||!L.length?`<button class="pbtn ghost" data-act="copyLists">${ic('doc')}Copiar listas de outra viagem</button>`:''}</div>`;
+}
+
+/* ================= TELA: GASTOS ================= */
+const CATIC={hosp:'bed',transp:'car',comida:'fork',passeios:'pin',compras:'suitcase',outros:'wallet'};
+const toBRL=(t,e)=>{const v=+e.v||0;return e.cur==='BRL'?v:e.cur==='USD'?v*(t.rUsd||5.8):v/(t.rLoc||1)};
+function vSpend(t){
+ const E=all(t.id,'exp').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts-a.ts));
+ const tot=E.reduce((s,e)=>s+toBRL(t,e),0),cats=t.cats||[],bud=cats.reduce((s,c)=>s+(+c.budget||0),0);
+ const td=todayIn(t),hoje=E.filter(e=>e.date===td).reduce((s,e)=>s+toBRL(t,e),0);
+ return `<div><h1 class="ltitle">Gastos</h1><p class="lsub">Tudo convertido para reais pelas cotações da viagem.</p>
+ ${converter(t)}
+ <div class="mini"><div class="mcard"><div class="k">${ic('wallet')}Total</div><div class="v">${brl0(tot)}</div></div><div class="mcard"><div class="k">${ic('cal')}Hoje</div><div class="v">${brl0(hoje)}</div></div><div class="mcard"><div class="k">${ic('flag')}Orçamento</div><div class="v">${bud?brl0(bud):'—'}</div></div><div class="mcard"><div class="k">${ic('bolt')}Saldo</div><div class="v" style="color:${bud-tot<0?'var(--rose)':'var(--moss)'}">${bud?brl0(bud-tot):'—'}</div></div></div>
+ <h2 class="h2">Por categoria<a class="act" href="#/t/${t.id}/mais/viagem">Orçamentos</a></h2><div class="group">${cats.map(c=>{const g=E.filter(e=>e.cat===c.id).reduce((s,e)=>s+toBRL(t,e),0),b=+c.budget||0;return `<div class="row"><span class="txt"><span class="tt">${esc(c.name)}</span><div class="bar"><i class="${b&&g>b?'over':''}" style="width:${b?Math.min(100,g/b*100):g?100:0}%"></i></div></span><span class="val">${brl0(g)}${b?` <span style="font-weight:400">/ ${brl0(b)}</span>`:''}</span></div>`}).join('')}</div>
+ <h2 class="h2">Lançamentos</h2><div class="group">${E.length?E.map(e=>`<button class="row" data-act="openExp" data-id="${e.id}"><span class="tile">${ic(CATIC[e.cat]||'wallet')}</span><span class="txt"><span class="tt">${esc(e.desc)}</span><span class="dd">${dShort(e.date)} · ${esc(e.cur)} ${(+e.v).toLocaleString('pt-BR')}${e.by?' · '+esc(e.by):''}</span></span><span class="val">${brl(toBRL(t,e))}</span></button>`).join(''):`<div class="row"><span class="txt"><span class="dd">Nenhum gasto ainda. Toque em + para lançar.</span></span></div>`}</div></div>`;
+}
+
+/* ================= TELA: MAIS ================= */
+function vMore(t){
+ const R2=(href,i,c,tt,dd)=>`<a class="row" href="${href}"><span class="tile ${c}">${ic(i)}</span><span class="txt"><span class="tt">${tt}</span>${dd?`<span class="dd">${dd}</span>`:''}</span><span class="chev">${ic('chev')}</span></a>`;
+ return `<div><h1 class="ltitle">Mais</h1><p class="lsub">${esc(t.name)}</p>
+ <div class="group">${R2(`#/t/${t.id}/mais/pagar`,'card','t-lup','Pagamentos','Qual cartão ou conta usar')}${R2(`#/t/${t.id}/mais/reservas`,'doc','t-lake','Reservas','Códigos de voo, hotel e carro')}${R2(`#/t/${t.id}/mais/pessoas`,'people','t-moss','Viajantes',all(t.id,'person').length+' pessoa(s) e documentos')}${R2(`#/t/${t.id}/mais/info`,'info','t-sun','Informações','Emergência, clima, regras e contatos')}${R2(`#/t/${t.id}/mais/viagem`,'gear','t-ink','Ajustes da viagem','Datas, cotações, orçamentos, exportar')}</div>
+ <div class="group">${R2('#/ajustes','cloud','t-moss','Sincronização',syncOn()?'Ligada':'Desligada')}</div></div>`;
+}
+
+/* ---------- comparador de pagamentos ---------- */
+const cardCost=(c,a)=>a*((+c.iof||0)+(+c.spread||0)-(+c.back||0))/100+(+c.fee||0);
+function cards(){return all('_g','card').sort((a,b)=>(a.order||0)-(b.order||0))}
+function bestCard(t){const a=+(DB.ui['amt:'+t.id])||defaultAmt(t);return cards().filter(c=>!/espécie/i.test(c.kind||'')).sort((x,y)=>cardCost(x,a)-cardCost(y,a))[0]||{}}
+const defaultAmt=t=>{const b=(t.cats||[]).reduce((s,c)=>s+(+c.budget||0),0);return b||10000};
+function vPay(t){
+ const a=+(DB.ui['amt:'+t.id])||defaultAmt(t);
+ if(!cards().length)return `<div><h1 class="ltitle">Pagamentos</h1><p class="lsub">Compare quanto cada cartão ou conta custa de verdade no exterior: IOF + spread − cashback ou pontos.</p><div class="empty"><b>Cadastre seus meios de pagamento</b>Responda algumas perguntas sobre cada cartão, conta global ou dinheiro em espécie que você tem. O app calcula o custo de cada um e indica o melhor.</div><button class="pbtn" data-act="newCard">${ic('plus')}Adicionar meio de pagamento</button></div>`;
+ const C=cards().map(c=>({...c,cost:cardCost(c,a),pct:(+c.iof||0)+(+c.spread||0)-(+c.back||0)})).sort((x,y)=>x.cost-y.cost);
+ const max=Math.max(...C.map(c=>c.cost),1),best=C.find(c=>!/espécie/i.test(c.kind||''))||C[0],worst=C[C.length-1];
+ return `<div><h1 class="ltitle">Pagamentos</h1><p class="lsub">Custo real de cada cartão ou conta: IOF + spread − cashback/pontos. Toque para ajustar os números.</p>
+ <div class="amount"><label for="amt">Quanto vocês devem gastar no exterior</label><div class="in"><span>R$</span><input id="amt" inputmode="decimal" data-act="amt" value="${Math.round(a).toLocaleString('pt-BR')}"></div></div>
+ ${best?`<div class="verdict"><b>Use ${esc(best.name)}</b><p>Custo estimado de ${brl0(best.cost)} (${best.pct.toLocaleString('pt-BR',{maximumFractionDigits:2})}%)${worst&&worst!==best?`, ${brl0(worst.cost-best.cost)} a menos que ${esc(worst.name)}`:''}. Na maquininha, escolha sempre cobrar na moeda local.</p></div>`:''}
+ <h2 class="h2">Ranking</h2><div class="group">${C.map((c,i)=>`<button class="row payrow" data-act="openCard" data-id="${c.id}"><span class="tile ${i===0?'t-lup':'t-ink'}">${ic(/espécie/i.test(c.kind||'')?'wallet':'card')}</span><span class="txt"><span class="tt">${esc(c.name)} ${c===best?'<span class="status s-best">Melhor</span>':''} ${c.ref?'<span class="status s-est">referência</span>':c.est?'<span class="status s-est">spread médio</span>':''}</span><span class="dd">${esc(c.kind||'')} · IOF ${String(c.iof).replace('.',',')}% + spread ${String(c.spread).replace('.',',')}%${c.back?` − ${(+c.back).toLocaleString('pt-BR',{maximumFractionDigits:2})}% de volta`:''} = ${c.pct.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</span><div class="bar"><i class="${i===0?'lup':''}" style="width:${c.cost/max*100}%"></i></div></span><span class="val">${brl0(c.cost)}</span></button>`).join('')}</div>
+ <p class="note">“Referência” indica custos de mercado (dez/2026) ainda não conferidos por você; “spread médio” indica que o spread não foi informado. IOF de 3,5% vale para cartão, conta global e espécie desde 2025. Pontos são convertidos em reais pelo valor do milheiro informado.</p></div>`;
+}
+
+/* ---------- informações ---------- */
+function vInfo(t){const I=all(t.id,'info').sort((a,b)=>(a.order||0)-(b.order||0));
+ return `<div><h1 class="ltitle">Informações</h1><p class="lsub">Toque para abrir. Edite com o lápis.</p><div class="group">${I.map(x=>`<div class="exp" data-x="${x.id}"><button type="button" data-act="exp">${'<span class="tile t-lake">'+ic('info')+'</span>'}<span class="txt"><span class="tt">${esc(x.title)}</span></span><span class="chev">${ic('chev')}</span></button><div class="body"><div><div class="pad">${nl(x.body)}<div class="chips"><button class="chip" data-act="openInfo" data-id="${x.id}">${ic('edit')}Editar</button></div></div></div></div></div>`).join('')||`<div class="row"><span class="txt"><span class="dd">Nada ainda. Toque em + para adicionar.</span></span></div>`}</div></div>`}
+
+/* ---------- ajustes da viagem ---------- */
+function vTripSet(t){
+ return `<div><h1 class="ltitle">Ajustes</h1><p class="lsub">${esc(t.name)}</p>
+ <div class="group"><button class="row" data-act="editTrip"><span class="tile t-lake">${ic('edit')}</span><span class="txt"><span class="tt">Dados da viagem</span><span class="dd">${dShort(t.start)} – ${dShort(t.end)} · ${esc(t.loc)} · ${SC[sceneOf(t)].n}${t.rating?' · '+'★'.repeat(t.rating):''}</span></span><span class="chev">${ic('chev')}</span></button>
+ <button class="row" data-act="editRates"><span class="tile t-sun">${ic('wallet')}</span><span class="txt"><span class="tt">Cotações</span><span class="dd">US$ 1 = R$ ${(+t.rUsd).toLocaleString('pt-BR')} · R$ 1 = ${esc(t.loc)} ${(+t.rLoc).toLocaleString('pt-BR')}</span></span><span class="chev">${ic('chev')}</span></button>
+ <button class="row" data-act="editBudget"><span class="tile t-moss">${ic('flag')}</span><span class="txt"><span class="tt">Orçamento por categoria</span></span><span class="chev">${ic('chev')}</span></button></div>
+ <div class="group"><button class="row" data-act="ics"><span class="tile t-moss">${ic('cal')}</span><span class="txt"><span class="tt">Adicionar ao calendário</span><span class="dd">Arquivo .ics com todos os itens; horários críticos com alerta 2 h antes</span></span></button><button class="row" data-act="exportTrip"><span class="tile t-ink">${ic('share')}</span><span class="txt"><span class="tt">Exportar viagem</span><span class="dd">Arquivo .viazza.json para backup</span></span></button></div>
+ <button class="pbtn danger" data-act="delTrip">${ic('trash')}Apagar viagem</button></div>`;
+}
+
+/* ---------- ajustes globais ---------- */
+function vSettings(){
+ return `<div><h1 class="ltitle">Ajustes</h1><p class="lsub">Sincronização com a sua planilha Google, para a família editar junto.</p>
+ <form class="group form" data-act="saveCfg"><label><span>Seu nome</span><input name="name" value="${esc(DB.cfg.name)}" placeholder="Pedro" maxlength="30"></label><label><span>URL do app</span><input name="url" value="${esc(DB.cfg.url)}" placeholder="https://script.google.com/…/exec" inputmode="url" autocomplete="off"></label><label><span>Chave</span><input name="token" value="${esc(DB.cfg.token)}" placeholder="a mesma do Apps Script" autocomplete="off"></label></form>
+ <button class="pbtn" type="button" data-act="saveCfgBtn">${ic('cloud')}Salvar e sincronizar</button>
+ <p class="note"><span class="syncdot"></span> ${syncOn()?`Ligada · ${DB.dirty.length} alteração(ões) aguardando envio${DB.cfg.lastErr?` · último erro: ${esc(DB.cfg.lastErr)}`:''}`:'Desligada: os dados ficam só neste aparelho.'}</p>
+ ${syncOn()?`<button class="pbtn ghost" type="button" data-act="syncNow">${ic('cloud')}Sincronizar agora</button>`:''}
+ <h2 class="h2">Cidade de origem</h2><div class="group form"><label><span>Cidade</span><input name="home" id="homeIn" value="${esc(DB.cfg.home?.q||'')}" placeholder="Cidade, País" autocomplete="address-level2"></label></div>
+ <button class="pbtn ghost" type="button" data-act="saveHome">${ic('pin')}Salvar cidade</button><p class="note">Usada para desenhar as rotas no globo de Meu mundo.${DB.cfg.home?.lat!=null?` Localizada: ${esc(DB.cfg.home.name||DB.cfg.home.q)}.`:''}</p>
+ <h2 class="h2">Cores do app</h2><div class="themes" role="radiogroup" aria-label="Tema">${Object.entries(THEMES).map(([k,x])=>`<button type="button" role="radio" aria-checked="${themeKey()===k}" data-act="theme" data-k="${k}" style="--c1:${x[1]};--c2:${x[2]};--c3:${x[3]}"><img src="icons/temas/${k}.png" alt=""><span>${x[0]}</span></button>`).join('')}</div>
+ <p class="note">O ícone na tela inicial do iPhone segue o tema escolhido na publicação. Esta escolha muda as cores dentro do app neste aparelho.</p>
+ <h2 class="h2">Importar</h2><div class="group"><label class="row" style="cursor:pointer"><span class="tile t-lup">${ic('doc')}</span><span class="txt"><span class="tt">Importar viagem</span><span class="dd">Arquivo .viazza.json</span></span><input type="file" accept=".json,application/json" data-act="import" style="position:absolute;opacity:0;inset:0;cursor:pointer"></label></div>
+ <h2 class="h2">Seus dados</h2><div class="group"><button class="row" data-act="backupAll"><span class="tile t-moss">${ic('share')}</span><span class="txt"><span class="tt">Fazer backup de tudo</span><span class="dd">Todas as viagens e meios de pagamento em um arquivo</span></span></button></div>
+ <p class="foot">Viazza ${APPV} · feito para a família</p></div>`;
+}
+
+/* ================= FOLHAS ================= */
+const sheetOpen=()=>!$('#sheet').classList.contains('hidden');
+function openSheet(title,html,onSave,saveLabel='Salvar'){
+ const s=$('#sheet'),b=$('#backdrop');clearTimeout(closeSheet.t);if(!sheetOpen())closeSheet.ret=document.activeElement;
+ s.innerHTML=`<div class="grab"></div><div class="sh"><button class="navbtn" data-act="closeSheet">Cancelar</button><h3 id="sheetTitle">${esc(title)}</h3>${onSave?`<button class="navbtn" data-act="sheetSave" style="font-weight:700">${esc(saveLabel)}</button>`:'<span style="width:60px"></span>'}</div><div class="sb">${html}</div>`;
+ s.classList.remove('hidden');b.classList.remove('hidden');document.body.classList.add('noscroll');
+ requestAnimationFrame(()=>{s.classList.add('on');b.classList.add('on')});
+ openSheet.save=onSave;sheetDirty=false;const f=s.querySelector('input:not([type=hidden]),textarea');setTimeout(()=>f&&!matchMedia('(pointer:coarse)').matches&&f.focus(),350);
+}
+function closeSheet(now){const s=$('#sheet'),b=$('#backdrop');clearTimeout(closeSheet.t);s.classList.remove('on');b.classList.remove('on');document.body.classList.remove('noscroll');const fin=()=>{s.classList.add('hidden');b.classList.add('hidden');s.innerHTML='';if(closeSheet.ret&&document.contains(closeSheet.ret))closeSheet.ret.focus({preventScroll:true});closeSheet.ret=null};if(now)fin();else closeSheet.t=setTimeout(fin,380)}
+const fv=n=>{const e=$('#sheet [name="'+n+'"]');return e?(e.type==='checkbox'?e.checked:e.value.trim()):''};
+const F=(lab,name,val,opt={})=>`<label${opt.area?' class="area"':''}><span>${lab}</span>${opt.area?`<textarea name="${name}" placeholder="${esc(opt.ph||'')}">${esc(val)}</textarea>`:opt.sel?`<select name="${name}">${opt.sel.map(o=>`<option value="${esc(o[0])}" ${String(o[0])===String(val)?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input name="${name}" value="${esc(val)}" type="${opt.type||'text'}" placeholder="${esc(opt.ph||'')}" ${opt.im?`inputmode="${opt.im}"`:''} ${opt.req?'required':''}>`}</label>`;
+
+function sheetTrip(t,past){
+ t=t||{name:'',dest:'',start:'',end:'',hue:195,tz:'-03:00',loc:'BRL',rLoc:1,rUsd:5.8,scene:'',rating:0,memo:''};
+ const hues=[[195,'Lago'],[228,'Noite'],[160,'Floresta'],[18,'Deserto'],[48,'Savana'],[340,'Flor'],[265,'Lupino']];
+ const scenes=[['','Automático'],...Object.entries(SC).map(([k,v])=>[k,v.n])];
+ const showMem=past||t.id;
+ openSheet(t.id?'Editar viagem':past?'Viagem que já fiz':'Nova viagem',`<div class="group form">${F('Nome','name',t.name,{ph:past?'Férias em Gramado':'Bariloche em família',req:1})}${F('Destino','dest',t.dest,{ph:'Cidade, país'})}${F('Início','start',t.start,{type:'date'})}${F('Fim','end',t.end,{type:'date'})}${F('Cenário','scene',t.scene||'',{sel:scenes})}${F('Cor','hue',t.hue,{sel:hues})}</div>
+ ${past?'':`<div class="group form" style="margin-top:14px">${F('Moeda local','loc',t.loc,{sel:[['BRL','Real (BRL)'],['ARS','Peso argentino'],['USD','Dólar'],['EUR','Euro'],['CLP','Peso chileno'],['UYU','Peso uruguaio'],['GBP','Libra']]})}${F('Fuso (UTC)','tz',t.tz,{sel:[['-05:00','UTC−5'],['-04:00','UTC−4'],['-03:00','UTC−3 (Brasília)'],['-02:00','UTC−2'],['+00:00','UTC+0'],['+01:00','UTC+1'],['+02:00','UTC+2']]})}</div>`}
+ ${showMem?`<div class="group form" style="margin-top:14px">${F('Avaliação','rating',t.rating||0,{sel:[[0,'Sem nota'],[5,'★★★★★'],[4,'★★★★'],[3,'★★★'],[2,'★★'],[1,'★']]})}${F('Lembranças','memo',t.memo||'',{area:1,ph:'O melhor momento, o que repetiria…'})}</div>`:''}
+ <p class="note">O destino localiza a viagem no globo e define o clima. Escreva como “Cidade, País”.</p>`,
+ ()=>{const f={name:fv('name'),dest:fv('dest'),start:fv('start'),end:fv('end'),hue:+fv('hue'),scene:fv('scene')};
+  if(!past){f.loc=fv('loc');f.tz=fv('tz')}if(showMem){f.rating=+fv('rating')||0;f.memo=fv('memo')}
+  if(!f.name||!f.start||!f.end){toast('Preencha nome e datas',false);return false}if(f.end<f.start){toast('A data final vem antes do início',false);return false}
+  if(t.id){put({...t,...f});toast('Viagem atualizada')}else{const n=newTrip({...t,...f},past);location.hash=past?'#/mundo':`#/t/${n.id}/hoje`;toast(past?'Viagem adicionada ao histórico':'Viagem criada')}});
+}
+function sheetItem(t,it){
+ const sel=DB.ui['day:'+t.id]||t.start;it=it||{type:'activity',date:sel,time:'',title:'',place:'',note:'',code:'',status:'',crit:0,map:'',link:''};
+ const types=Object.entries(TYPES).filter(([k])=>k!=='home');
+ openSheet(it.id?'Editar item':'Novo item',`<div class="typepick" role="group" aria-label="Tipo">${types.map(([k,v])=>`<button type="button" data-act="pickType" data-k="${k}" aria-pressed="${it.type===k}">${tile(k)}${v.n}</button>`).join('')}</div><input type="hidden" name="type" value="${esc(it.type)}">
+ <div class="group form">${F('Título','title',it.title,{ph:'Voo para Bariloche',req:1})}${F('Data','date',it.date,{type:'date'})}${F('Hora','time',it.time,{type:'time'})}${F('Local','place',it.place,{ph:'Aeroporto, endereço…'})}${F('Código','code',it.code,{ph:'Reserva, voo…'})}${F('Situação','status',it.status,{sel:[['','Normal'],['pend','Pendente'],['ok','Confirmado']]})}<label><span>Horário crítico</span><input type="checkbox" name="crit" class="ck" ${it.crit?'checked':''}></label></div>
+ <div class="group form" style="margin-top:14px">${F('Anotações','note',it.note,{area:1,ph:'Detalhes, regras, o que levar'})}${F('Link do mapa','map',it.map,{ph:'https://maps…',im:'url'})}${F('Outro link','link',it.link,{ph:'https://…',im:'url'})}</div>
+ ${it.id?`<div class="chips" style="margin-top:12px">${safeUrl(it.map)?`<a class="chip" href="${esc(safeUrl(it.map))}">${ic('map')}Abrir mapa</a>`:''}${safeUrl(it.link)?`<a class="chip" href="${esc(safeUrl(it.link))}">${ic('link')}Abrir link</a>`:''}</div><button class="pbtn danger" data-act="delItem" data-id="${it.id}">${ic('trash')}Apagar item</button>`:''}`,
+ ()=>{const f={type:fv('type'),title:fv('title'),date:fv('date'),time:fv('time'),place:fv('place'),code:fv('code'),status:fv('status'),crit:fv('crit')?1:0,note:fv('note'),map:fv('map'),link:fv('link')};
+  if(!f.title||!f.date){toast('Preencha título e data',false);return false}
+  DB.ui['day:'+t.id]=f.date;put({...it,coll:'item',trip:t.id,...f});toast(it.id?'Item atualizado':'Item adicionado')});
+}
+function sheetDay(t,date){const g=all(t.id,'day').find(x=>x.date===date)||{coll:'day',trip:t.id,date,title:'',drive:'',tips:'',rain:'',cost:'',blocks:[]};
+ openSheet('Guia do dia',`<div class="group form">${F('Título','title',g.title,{ph:'Circuito Chico e lagos',req:1})}${F('Deslocamento','drive',g.drive,{ph:'~65 km de carro'})}${F('Programação','blocks',(g.blocks||[]).map(b=>b[0]+' '+b[1]).join('\n'),{area:1,ph:'09:30 Cerro Campanario\n12:45 Almoço…'})}${F('Com as crianças','tips',g.tips,{area:1})}${F('Se chover','rain',g.rain,{area:1})}${F('Custo estimado','cost',g.cost)}</div>`,
+ ()=>{const blocks=fv('blocks').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d{1,2}[:h]\d{2}(?:\s*[–-]\s*\d{1,2}[:h]\d{2})?)\s+(.*)$/);return m?[m[1].replace('h',':'),m[2]]:['',l]});
+  if(!fv('title')){toast('Dê um título ao dia',false);return false}put({...g,title:fv('title'),drive:fv('drive'),tips:fv('tips'),rain:fv('rain'),cost:fv('cost'),blocks});toast('Guia salvo')})}
+function sheetExp(t,e){const td=todayIn(t);e=e||{desc:'',v:'',cur:t.loc||'BRL',cat:(t.cats||[])[0]?.id||'',date:td>=t.start&&td<=t.end?td:t.start};
+ const curs=[...new Set([t.loc,'BRL','USD'])].map(c=>[c,c]);
+ openSheet(e.id?'Editar gasto':'Novo gasto',`<div class="group form">${F('Descrição','desc',e.desc,{ph:'Almoço na Colonia Suiza',req:1})}${F('Valor','v',e.v===''?'':String(e.v).replace('.',','),{im:'decimal',ph:'0,00'})}${F('Moeda','cur',e.cur,{sel:curs})}${F('Categoria','cat',e.cat,{sel:(t.cats||[]).map(c=>[c.id,c.name])})}${F('Dia','date',e.date,{type:'date'})}${F('Pago com','pay',e.pay||'',{sel:[['',''],...cards().map(c=>[c.name,c.name])]})}</div>${e.id?`<button class="pbtn danger" data-act="delExp" data-id="${e.id}">${ic('trash')}Apagar gasto</button>`:''}`,
+ ()=>{const v=num(fv('v'));if(!fv('desc')||!isFinite(v)||v<=0){toast('Informe descrição e valor',false);return false}
+  put({...e,coll:'exp',trip:t.id,desc:fv('desc'),v,cur:fv('cur'),cat:fv('cat'),date:fv('date'),pay:fv('pay')});toast(e.id?'Gasto atualizado':'Gasto lançado')})}
+const KINDS=[['Crédito','Cartão de crédito'],['Débito / conta global','Conta global ou débito internacional'],['Pré-pago','Cartão pré-pago'],['Dinheiro em espécie','Dinheiro em espécie']];
+/* Referências de mercado (dez/2026). IOF 3,5% unificado desde 2025 para cartão, conta global, pré-pago, saque e espécie.
+   Spreads: ranking Melhores Destinos (atualizado set/2026), Nubank (site oficial), comparativo Nomad/Wise/Revolut (Melhores Destinos, set/2026);
+   espécie: faixas de casas de câmbio e aeroportos (ARQ Finance, out/2026). */
+const PRESETS=[
+ ['Crédito',[
+  ['Nubank Ultravioleta',0,3.5,'cb',1.25,'IOF devolvido na fatura em até 7 dias úteis; 1,25% de cashback ou 2,2 pontos por US$.'],
+  ['Nubank (padrão)',3.5,4,'0',0,''],
+  ['Banco do Brasil',3.5,4,'pts','',''],
+  ['Banco do Brasil Premium (Altus, Visa Infinite)',1.1,4,'pts','','IOF reduzido em cartões premium.'],
+  ['Caixa (cartões Visa)',0,4,'pts','','IOF coberto nos cartões Visa.'],
+  ['Inter',3.5,4,'pts','',''],
+  ['Porto Bank',0,4.99,'pts','','IOF coberto pelo banco.'],
+  ['XP',3.5,5,'pts','',''],
+  ['C6 Bank (inclui Carbon)',3.5,5.25,'pts','',''],
+  ['Bradesco',3.5,5.3,'pts','',''],
+  ['Itaú / Personnalité',3.5,5.5,'pts','',''],
+  ['Credicard',3.5,5.5,'pts','',''],
+  ['Santander',3.5,6,'pts','',''],
+  ['BTG Pactual',0,6,'pts','','Programa IOF Zero do banco.'],
+  ['Mercado Pago',3.5,0,'cb','','Cashback conforme o nível do cliente.'],
+  ['Sicredi',3.5,1,'pts','',''],
+  ['Sicoob / Unicred / Cresol',3.5,0,'pts','','Cooperativas sem spread.']]],
+ ['Débito / conta global',[
+  ['Nubank Conta Global (Ultravioleta)',3.5,0,'0',0,'Spread zero para clientes Ultravioleta.'],
+  ['Revolut',3.5,0.6,'0',0,'Spread zero até o limite mensal do plano (Standard: R$ 1.000), 1,4% acima. Média de referência: 0,6%.'],
+  ['Itaú Conta Global Personnalité',3.5,0.72,'0',0,''],
+  ['Wise',3.5,0.8,'0',0,'A partir de 0,78%, varia por moeda. 1 saque grátis por mês, depois R$ 20.'],
+  ['Santander Global',3.5,0.8,'0',0,''],
+  ['Remessa Online',3.5,0.8,'0',0,''],
+  ['Bradesco My Account',3.5,0.83,'0',0,''],
+  ['C6 Conta Global',3.5,0.9,'0',0,'Desconto de spread por volume ou relacionamento.'],
+  ['Inter Global Account',3.5,0.99,'0',0,''],
+  ['Nomad (nível 1)',3.5,2,'0',0,'Spread cai até 1% no nível 5. Saques grátis na rede MoneyPass (EUA), US$ 5 fora dela.'],
+  ['XP Global',3.5,2.25,'0',0,''],
+  ['Avenue',3.5,2.5,'0',0,'']]],
+ ['Dinheiro em espécie',[
+  ['Casa de câmbio',3.5,4,'0',0,'Spread típico de 3% a 5%. Compare o VET no ranking do Banco Central.'],
+  ['Câmbio no aeroporto',3.5,10,'0',0,'Spread típico de 8% a 12%: a opção mais cara.']]]
+];
+const SPREAD_AVG={'Crédito':4,'Débito / conta global':1,'Pré-pago':2,'Dinheiro em espécie':4};
+const presetBy=name=>{for(const [k,L] of PRESETS)for(const p of L)if(p[0]===name)return {kind:k,p};return null};
+function sheetCard(c){const t=T();const usd=t?+t.rUsd||5.8:5.8;
+ c=c||{name:'',preset:'',kind:'Crédito',iof:3.5,spreadIn:'',bm:'0',cb:'',pts:'',mil:'',fee:'',note:''};
+ const v=x=>x===undefined||x===null?'':String(x).replace('.',',');
+ openSheet(c.id?'Ajustar meio de pagamento':'Novo meio de pagamento',`
+ <p class="q">Qual é? <span>Escolha um dos mais usados para preencher os custos de referência, ou “Outro” para preencher você mesmo. Dá para editar tudo depois.</span></p>
+ <div class="group form"><label><span>Sugestões</span><select name="preset" data-act="preset"><option value="">Outro (preencher)</option>${PRESETS.map(([k,L])=>`<optgroup label="${esc(KINDS.find(x=>x[0]===k)[1])}">${L.map(p=>`<option value="${esc(p[0])}" ${c.preset===p[0]?'selected':''}>${esc(p[0])} · ${(p[1]+p[2]).toLocaleString('pt-BR',{maximumFractionDigits:2})}%</option>`).join('')}</optgroup>`).join('')}</select></label>${F('Nome','name',c.name,{req:1,ph:'Ex.: meu cartão Itaú'})}</div>
+ <p class="q">Modalidade de pagamento</p><div class="group form">${F('Modalidade','kind',c.kind,{sel:KINDS})}</div>
+ <p class="q">Valor do IOF <span>3,5% é a alíquota padrão em 2026. Alguns cartões devolvem ou reduzem: nesse caso use 0 ou o valor reduzido.</span></p><div class="group form">${F('IOF %','iof',v(c.iof),{im:'decimal',ph:'3,5'})}</div>
+ <p class="q">Valor do spread <span>Margem do banco sobre o câmbio comercial. Vazio = média da modalidade.</span></p><div class="group form">${F('Spread %','spreadIn',v(c.spreadIn),{im:'decimal',ph:'vazio = média'})}</div>
+ <p class="q">Ganha algo de volta?</p><div class="group form">${F('Benefício','bm',c.bm||'0',{sel:[['0','Nada'],['cb','Cashback em %'],['pts','Pontos ou milhas']]})}${F('Cashback %','cb',v(c.cb),{im:'decimal',ph:'Ex.: 1,25'})}${F('Pontos por US$','pts',v(c.pts),{im:'decimal',ph:'Ex.: 2,2'})}${F('R$ por 1.000 pts','mil',v(c.mil),{im:'decimal',ph:'Ex.: 25'})}</div>
+ <p class="q">Tem tarifa fixa? <span>Saque no exterior, envio, taxa da casa de câmbio. Valor total previsto na viagem.</span></p><div class="group form">${F('Tarifa R$','fee',v(c.fee),{im:'decimal',ph:'0'})}${F('Observação','note',c.note,{area:1,ph:'Ex.: usar para a caução do carro'})}</div>
+ <p class="note" id="presetSrc">${c.preset?'Valores de referência de mercado (dez/2026). Confira no app do seu banco e ajuste se forem diferentes.':''}</p>
+ ${c.id?`<button class="pbtn danger" data-act="delCard" data-id="${c.id}">${ic('trash')}Remover</button>`:''}`,
+ ()=>{if(!fv('name')){toast('Dê um nome',false);return false}
+  const n=k=>{const x=num(fv(k));return isFinite(x)&&x>=0?x:''};const kind=fv('kind'),bm=fv('bm');
+  const iof=n('iof'),spreadIn=n('spreadIn'),cb=n('cb'),pts=n('pts'),mil=n('mil');
+  if(iof===''){toast('Informe o IOF (3,5 se não tiver isenção)',false);return false}
+  if(bm==='cb'&&cb===''){toast('Informe o % de cashback',false);return false}
+  if(bm==='pts'&&(pts===''||mil==='')){toast('Informe pontos por US$ e o valor do milheiro, ou escolha “Nada”',false);return false}
+  const back=bm==='cb'?cb:bm==='pts'?pts*(mil/1000)/usd*100:0;
+  const pr=presetBy(fv('preset'));const same=pr&&pr.p[1]===iof&&pr.p[2]===spreadIn;
+  put({...c,coll:'card',trip:'_g',name:fv('name'),preset:fv('preset'),kind,spreadIn,bm,cb,pts,mil,fee:n('fee')||0,note:fv('note'),
+   iof,spread:spreadIn===''?SPREAD_AVG[kind]:spreadIn,back:+back.toFixed(3),est:spreadIn===''?1:0,ref:same?1:0,order:c.order??cards().length});toast('Meio de pagamento salvo')},'Salvar')}
+function applyPreset(name){const r=presetBy(name);if(!r)return;const [nm,iof,sp,bm,cb,note]=r.p;const set=(k,v)=>{const e=$('#sheet [name="'+k+'"]');if(e)e.value=v};
+ set('name',nm);set('kind',r.kind);set('iof',String(iof).replace('.',','));set('spreadIn',String(sp).replace('.',','));set('bm',bm==='pts'?'0':bm);set('cb',cb===''?'':String(cb).replace('.',','));if(note)set('note',note);
+ $('#presetSrc').textContent=`Valores de referência de mercado (dez/2026).${bm==='pts'?' Este cartão dá pontos: informe quantos por US$ no seu plano.':''} Confira no app do seu banco e ajuste se forem diferentes.`}
+function sheetInfo(t,x){x=x||{title:'',body:''};openSheet(x.id?'Editar informação':'Nova informação',`<div class="group form">${F('Título','title',x.title,{req:1})}${F('Texto','body',x.body,{area:1})}</div>${x.id?`<button class="pbtn danger" data-act="delInfo" data-id="${x.id}">${ic('trash')}Apagar</button>`:''}`,()=>{if(!fv('title')){toast('Dê um título',false);return false}put({...x,coll:'info',trip:t.id,title:fv('title'),body:fv('body'),order:x.order??all(t.id,'info').length});toast('Salvo')})}
+
+/* ================= IMPORTAR VOUCHER ================= */
+const loadScript=src=>new Promise((ok,bad)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('Não foi possível carregar '+src));document.head.appendChild(s)});
+let PDFJS=null;
+async function pdfLib(){if(PDFJS)return PDFJS;PDFJS=await import(new URL('js/vendor/pdf.min.mjs',location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL('js/vendor/pdf.worker.min.mjs',location.href).href;return PDFJS}
+async function ocr(img,status){
+ if(!navigator.onLine)throw new Error('A leitura de imagens precisa de internet na primeira vez.');
+ await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+ status('Lendo o texto da imagem…');
+ const w=await Tesseract.createWorker(['por','spa','eng'],1,{logger:m=>{if(m.status==='recognizing text')status(`Lendo o texto da imagem… ${Math.round(m.progress*100)}%`)}});
+ try{const r=await w.recognize(img);return r.data.text}finally{w.terminate()}}
+async function fileToCanvas(file){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const k=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(url)}}
+async function extractText(file,status){
+ const name=(file.name||'').toLowerCase(),type=file.type||'';
+ if(type==='application/pdf'||name.endsWith('.pdf')){
+  status('Abrindo o PDF…');const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  let text='';const n=Math.min(doc.numPages,8);
+  for(let i=1;i<=n;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();let line='';tc.items.forEach(it=>{line+=it.str+(it.hasEOL?'\n':' ')});text+=line+'\n'}
+  if(text.replace(/\s/g,'').length>60)return text;
+  status('O PDF é uma imagem. Lendo com reconhecimento de texto…');let all='';
+  for(let i=1;i<=Math.min(n,3);i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:2});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;all+=await ocr(c,status)+'\n'}
+  return all}
+ if(type.startsWith('image/')||/\.(png|jpe?g|heic|webp)$/.test(name)){status('Preparando a imagem…');let src;try{src=await fileToCanvas(file)}catch(e){throw new Error('Formato de imagem não suportado. Tire um print da tela e importe o print.')}return ocr(src,status)}
+ const raw=await file.text();return /<html|<body|<div/i.test(raw)?new DOMParser().parseFromString(raw,'text/html').body.innerText:raw.replace(/=\r?\n/g,'');
+}
+function openImport(t){
+ openSheet('Importar reserva',`<p class="lsub" style="margin:4px 4px 14px">O Viazza lê vouchers de voo, hotel, carro e passeio e preenche tudo para você revisar.</p>
+ <div class="group"><label class="row" style="cursor:pointer"><span class="tile">${ic('doc')}</span><span class="txt"><span class="tt">Arquivo ou foto</span><span class="dd">PDF do voucher, print da tela ou foto do papel</span></span><span class="chev">${ic('chev')}</span><input type="file" accept="application/pdf,image/*,.txt,.eml,.html" multiple data-act="importFile" class="fileover" aria-label="Escolher arquivo ou foto"></label>
+ <button class="row" data-act="importPaste"><span class="tile t-sun">${ic('edit')}</span><span class="txt"><span class="tt">Colar texto</span><span class="dd">Copie o e-mail de confirmação e cole aqui</span></span><span class="chev">${ic('chev')}</span></button>
+ <button class="row" data-act="newItemManual"><span class="tile t-ink">${ic('plus')}</span><span class="txt"><span class="tt">Preencher manualmente</span><span class="dd">Voo, hospedagem, passeio, nota…</span></span><span class="chev">${ic('chev')}</span></button></div>
+ <p class="note">Os arquivos são lidos no próprio celular e não são guardados nem enviados. A leitura de fotos usa um componente baixado da internet na primeira vez.</p>`)}
+function busySheet(msg){openSheet('Importar reserva',`<div class="busy" role="status"><span class="spin" aria-hidden="true"></span><p id="busyMsg">${esc(msg)}</p></div>`)}
+async function importFiles(t,files){
+ busySheet('Preparando…');const st=m=>{const e=$('#busyMsg');if(e)e.textContent=m};
+ let items=[],errs=[],kinds=[];
+ for(const f of files){try{const text=await extractText(f,st);const r=ViazzaVoucher.parse(text,{year:+t.start.slice(0,4),start:t.start});kinds.push(r.kind);items.push(...r.items.map(x=>({...x,src:f.name||'arquivo'})))}catch(e){errs.push(`${f.name||'Arquivo'}: ${e.message||e}`)}}
+ reviewImport(t,items,errs)}
+function isDup(t,x){const key=s=>String(s||'').toUpperCase().replace(/\s+/g,'');const fl=(/\b([A-Z0-9]{2})\s?(\d{2,4})\b/.exec(x.type==='flight'?x.title:'')||[]).slice(1).join('');
+ return all(t.id,'item').some(i=>i.date===x.date&&((fl&&key(i.title).includes(fl))||(x.code&&key(i.code)===key(x.code)&&i.type===x.type&&(i.time||'')===(x.time||''))||key(i.title)===key(x.title)))}
+function reviewImport(t,items,errs=[]){
+ items=items.map(x=>({...x,dup:isDup(t,x)}));
+ const TYP=Object.entries(TYPES).filter(([k])=>k!=='home').map(([k,v])=>[k,v.n]);
+ if(!items.length){openSheet('Importar reserva',`<div class="empty"><b>Não encontramos uma reserva</b>${errs.length?esc(errs.join(' · ')):'O texto não tinha datas ou dados de voo, hotel ou carro que o Viazza reconheça.'}</div><button class="pbtn" data-act="importPaste">${ic('edit')}Colar o texto</button><button class="pbtn ghost" data-act="newItemManual">${ic('plus')}Preencher manualmente</button>`);return}
+ openSheet(`Revisar ${items.length} ${items.length===1?'item':'itens'}`,`<p class="lsub" style="margin:4px 4px 12px">Confira os dados lidos. Desmarque o que não quiser adicionar.</p>${errs.length?`<p class="note warn">${esc(errs.join(' · '))}</p>`:''}
+ ${items.map((x,i)=>`<div class="rev" data-i="${i}"><label class="revh"><input type="checkbox" class="ck" name="on_${i}" ${x.dup?'':'checked'} aria-label="Adicionar este item">${tile(x.type)}<span class="txt"><span class="tt">${esc(TYPES[x.type]?.n||'Item')}</span><span class="dd">${esc(x.src||'')}</span></span>${x.dup?'<span class="status s-est">Já está no plano</span>':''}</label>
+ <div class="group form">${F('Tipo','ty_'+i,x.type,{sel:TYP})}${F('Título','ti_'+i,x.title,{req:1})}${F('Data','da_'+i,x.date,{type:'date'})}${F('Hora','ho_'+i,x.time,{type:'time'})}${F('Local','pl_'+i,x.place)}${F('Código','co_'+i,x.code)}${F('Anotações','no_'+i,x.note,{area:1})}</div></div>`).join('')}`,
+ ()=>{let n=0,first='';for(let i=0;i<items.length;i++){if(!fv('on_'+i))continue;const f={type:fv('ty_'+i),title:fv('ti_'+i),date:fv('da_'+i),time:fv('ho_'+i),place:fv('pl_'+i),code:fv('co_'+i),note:fv('no_'+i)};
+   if(!f.title||!f.date){toast(`Item ${i+1}: preencha título e data`,false);return false}}
+  for(let i=0;i<items.length;i++){if(!fv('on_'+i))continue;const f={coll:'item',trip:t.id,type:fv('ty_'+i),title:fv('ti_'+i),date:fv('da_'+i),time:fv('ho_'+i),place:fv('pl_'+i),code:fv('co_'+i),note:fv('no_'+i),status:'ok',crit:items[i].crit||0};put(f,true);n++;if(!first||f.date<first)first=f.date}
+  if(!n){toast('Nenhum item marcado',false);return false}
+  DB.ui['day:'+t.id]=first;save();toast(`${n} ${n===1?'item adicionado':'itens adicionados'}`);if(R.tab!=='plano')location.hash=`#/t/${t.id}/plano`;else render()},'Adicionar')}
+function pasteSheet(t){openSheet('Colar texto',`<div class="group form">${F('Texto','paste','',{area:1,ph:'Cole aqui o e-mail ou o texto do voucher'})}</div><p class="note">Dica: no iPhone, toque e segure no texto do e-mail, escolha Selecionar tudo e Copiar.</p>`,
+ ()=>{const txt=fv('paste');if(txt.length<20){toast('Cole o texto completo do voucher',false);return false}const r=ViazzaVoucher.parse(txt,{year:+t.start.slice(0,4),start:t.start});reviewImport(t,r.items.map(x=>({...x,src:'Texto colado'})));return false},'Ler')}
+
+/* ================= AÇÕES ================= */
+const T=()=>R.trip&&get(R.trip);
+document.addEventListener('click',ev=>{
+ const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,t=T();
+ if(['check','import','amt','cvv','importFile','preset'].includes(a))return;
+ if(el.tagName==='BUTTON'||el.tagName==='A')ev.preventDefault&&el.tagName==='BUTTON'&&ev.preventDefault();
+ switch(a){
+  case 'newTrip':return sheetTrip();
+  case 'welcomeGo':{const n=($('#welName')||{}).value||'';DB.cfg.name=n.trim();DB.ui.welcomed=1;save();render();return sheetTrip()}
+  case 'newPast':return sheetTrip(null,1);
+  case 'newPerson':return sheetPerson(t);
+  case 'openPerson':return sheetPerson(t,get(el.dataset.id));
+  case 'delPerson':closeSheet();return delUndo([el.dataset.id],'Viajante removido');
+  case 'copy':{const v=el.dataset.v;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Código copiado')).catch(()=>toast('Código: '+v));return}
+  case 'cvCur':DB.ui['cv:'+t.id]=el.dataset.c;save();document.querySelectorAll('.cvcur button').forEach(b=>b.setAttribute('aria-pressed',b===el));$('#cvout').innerHTML=convOut(t);return;
+  case 'ics':return exportIcs(t);
+  case 'theme':DB.cfg.theme=el.dataset.k;save();return render();
+  case 'syncNow':toast('Sincronizando…');return syncNow().then(()=>{render();toast(syncState==='ok'?'Tudo sincronizado':'Não conectou. Confira a internet, a URL e a chave.',syncState==='ok')});
+  case 'saveHome':{const q=$('#homeIn').value.trim();if(!q){DB.cfg.home=null;save();render();toast('Cidade removida');return}
+   toast('Localizando…');fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.split(',')[0])}&count=1&language=pt`).then(r=>r.json()).then(g=>{const r=(g.results||[])[0];if(!r)throw 0;DB.cfg.home={q,name:`${r.name}${r.admin1?', '+r.admin1:''}, ${r.country||''}`,lat:r.latitude,lon:r.longitude};save();render();toast('Cidade salva')}).catch(()=>{DB.cfg.home={q};save();render();toast('Não localizei agora. Tente com internet.',false)});return}
+  case 'backupAll':{const recs=Object.values(DB.recs);download(JSON.stringify({app:'viazza',v:2,at:new Date().toISOString(),records:recs},null,1),'application/json',`viazza-backup-${new Date().toISOString().slice(0,10)}.viazza.json`);toast('Backup gerado');return}
+  case 'copyLists':{const others=trips().filter(x=>x.id!==t.id&&all(x.id,'list').length);if(!others.length){toast('Nenhuma outra viagem com listas',false);return}
+   return openSheet('Copiar listas',`<div class="group form">${F('De qual viagem','src','',{sel:others.map(x=>[x.id,x.name])})}</div><p class="note">As listas vêm com todos os itens desmarcados.</p>`,()=>{const src=fv('src');const base=all(t.id,'list').length;all(src,'list').forEach((l,i)=>{const nl_=put({coll:'list',trip:t.id,title:l.title,order:base+i},true);all(src,'check').filter(c=>c.list===l.id).forEach((c,j)=>put({coll:'check',trip:t.id,list:nl_.id,text:c.text,order:j,done:0},true))});render();toast('Listas copiadas')},'Copiar')}
+  case 'editTrip':return sheetTrip(t);
+  case 'closeSheet':if(sheetDirty&&!confirm('Descartar as alterações?'))return;return closeSheet();
+  case 'sheetSave':{const r=openSheet.save&&openSheet.save();if(r!==false)closeSheet();return}
+  case 'newItem':return openImport(t);
+  case 'newItemManual':closeSheet(true);return sheetItem(t);
+  case 'importPaste':closeSheet(true);return pasteSheet(t);
+  case 'importOpen':return openImport(t);
+  case 'openItem':return sheetItem(t,get(el.dataset.id));
+  case 'pickType':{document.querySelectorAll('.typepick button').forEach(b=>b.setAttribute('aria-pressed',b===el));$('#sheet [name=type]').value=el.dataset.k;return}
+  case 'delItem':closeSheet();return delUndo([el.dataset.id],'Item apagado');
+  case 'toggleDone':{const i=get(el.dataset.id);put({...i,done:i.done?0:1});return}
+  case 'day':DB.ui['day:'+t.id]=el.dataset.d;save();return go(render);
+  case 'newDay':return sheetDay(t,DB.ui['day:'+t.id]);
+  case 'newList':return openSheet('Nova lista',`<div class="group form">${F('Nome','title','',{ph:'Mala do Joaquim',req:1})}</div>`,()=>{if(!fv('title'))return false;put({coll:'list',trip:t.id,title:fv('title'),order:all(t.id,'list').length});toast('Lista criada')});
+  case 'editLists':DB.ui.editLists=!DB.ui.editLists;save();return render();
+  case 'delList':return delUndo([...all(t.id,'check').filter(c=>c.list===el.dataset.id).map(c=>c.id),el.dataset.id],'Lista apagada');
+  case 'delCheck':ev.preventDefault();return delUndo([el.dataset.id],'Item removido da lista');
+  case 'newExp':return sheetExp(t);
+  case 'openExp':return sheetExp(t,get(el.dataset.id));
+  case 'delExp':closeSheet();return delUndo([el.dataset.id],'Gasto apagado');
+  case 'newCard':return sheetCard();
+  case 'openCard':return sheetCard(get(el.dataset.id));
+  case 'delCard':closeSheet();return delUndo([el.dataset.id],'Meio de pagamento removido');
+  case 'newInfo':return sheetInfo(t);
+  case 'openInfo':return sheetInfo(t,get(el.dataset.id));
+  case 'delInfo':closeSheet();return delUndo([el.dataset.id],'Informação apagada');
+  case 'exp':{const x=el.parentElement;x.classList.toggle('open');el.setAttribute('aria-expanded',x.classList.contains('open'));return}
+  case 'editRates':return openSheet('Cotações',`<div class="group form">${F('R$ por US$ 1','rUsd',String(t.rUsd).replace('.',','),{im:'decimal'})}${F(esc(t.loc)+' por R$ 1','rLoc',String(t.rLoc).replace('.',','),{im:'decimal'})}</div><p class="note">Atualize quando trocar dinheiro ou ver a cotação na fatura.</p>`,()=>{const u=num(fv('rUsd')),l=num(fv('rLoc'));if(!(u>0)||!(l>0)){toast('Valores inválidos',false);return false}put({...t,rUsd:u,rLoc:l});toast('Cotações salvas')});
+  case 'editBudget':return openSheet('Orçamento',`<div class="group form">${(t.cats||[]).map(c=>F(esc(c.name),'b_'+c.id,c.budget?String(c.budget):'',{im:'decimal',ph:'R$'})).join('')}</div><p class="note">Valores em reais. Deixe em branco para não acompanhar.</p>`,()=>{put({...t,cats:(t.cats||[]).map(c=>({...c,budget:num(fv('b_'+c.id))||0}))});toast('Orçamento salvo')});
+  case 'exportTrip':return exportTrip(t);
+  case 'delTrip':if(confirmDel('a viagem inteira')){Object.values(DB.recs).filter(r=>r.trip===t.id&&!r.del).forEach(r=>del(r.id,true));del(t.id,true);location.hash='#/';render()}return;
+  case 'saveCfgBtn':{const f=$('form[data-act=saveCfg]');DB.cfg.name=f.name.value.trim();DB.cfg.url=f.url.value.trim();DB.cfg.token=f.token.value.trim();if(DB.cfg.url&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(DB.cfg.url)){toast('Use a URL do Apps Script (/exec)',false);return}
+   Object.values(DB.recs).forEach(r=>{if(!DB.dirty.includes(r.id))DB.dirty.push(r.id)});save();toast('Salvo. Sincronizando…');syncNow().then(()=>{render();toast(syncState==='ok'?'Sincronizado':'Não conectou: confira URL e chave',syncState==='ok')});return}
+ }
+});
+function confirmDel(what){return window.confirm(`Apagar ${what}?`)}
+function delUndo(ids,label){const prev=ids.map(id=>({...DB.recs[id]}));ids.forEach(id=>del(id,true));render();toast(label,true,{label:'Desfazer',fn:()=>{prev.forEach(r=>put({...r,del:0},true));render();toast('Restaurado')}})}
+document.addEventListener('change',ev=>{const el=ev.target;
+ if(el.dataset.act==='preset'){applyPreset(el.value);return}
+ if(el.dataset.act==='importFile'&&el.files.length){const fl=[...el.files];return importFiles(T(),fl)}
+ if(el.dataset.act==='check'){const c=get(el.dataset.id);put({...c,done:el.checked?1:0},true);setTimeout(render,250)}
+ if(el.dataset.act==='import'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const recs=j.records||j;if(!Array.isArray(recs))throw 0;let n=0;recs.forEach(x=>{if(x&&x.id&&x.coll){put({...x},true);n++}});toast(`${n} registros importados`);location.hash='#/';render()}catch(e){toast('Arquivo inválido',false)}};r.readAsText(el.files[0])}
+});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.dataset.act==='cvv'){DB.ui['cvv:'+R.trip]=el.value;save();$('#cvout').innerHTML=convOut(get(R.trip));return}if(el.dataset.act==='amt'){const v=num(el.value);DB.ui['amt:'+R.trip]=isFinite(v)&&v>0?v:'';save();clearTimeout(el._t);el._t=setTimeout(()=>{const pos=el.selectionStart;render();const n=$('#amt');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}},500)}});
+document.addEventListener('submit',ev=>{const f=ev.target;if(f.dataset.act==='addCheck'){ev.preventDefault();const v=f.t.value.trim();if(!v)return;const t=T();put({coll:'check',trip:t.id,list:f.dataset.list,text:v,done:0,order:all(t.id,'check').filter(c=>c.list===f.dataset.list).length});setTimeout(()=>{const n=document.querySelector(`form[data-list="${f.dataset.list}"] input`);n&&n.focus()},50)}if(f.dataset.act==='saveCfg'){ev.preventDefault();document.querySelector('[data-act=saveCfgBtn]').click()}});
+$('#backdrop').addEventListener('click',()=>{if(sheetDirty&&!confirm('Descartar as alterações?'))return;closeSheet()});
+let sheetDirty=false;document.addEventListener('input',e=>{if(e.target.closest('#sheet'))sheetDirty=true},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen()){if(sheetDirty&&!confirm('Descartar as alterações?'))return;closeSheet()}});
+function exportTrip(t){const recs=Object.values(DB.recs).filter(r=>r.trip===t.id||r.id===t.id);const blob=new Blob([JSON.stringify({app:'viazza',v:1,records:recs},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(t.name||'viagem').replace(/[^\w-]+/g,'-').toLowerCase()+'.viazza.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+
+/* ================= INÍCIO ================= */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();syncNow();
+setInterval(()=>{if(!sheetOpen()&&R.page==='t'&&R.tab==='hoje')render()},60000);
+})();

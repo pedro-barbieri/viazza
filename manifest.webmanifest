@@ -1,0 +1,23 @@
+{
+ "id": "./",
+ "name": "Viazza",
+ "short_name": "Viazza",
+ "description": "Planejador de viagens em família",
+ "lang": "pt-BR",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#EFEBDF",
+ "theme_color": "#3A4420",
+ "categories": ["travel", "productivity"],
+ "icons": [
+  {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "shortcuts": [
+  {"name": "Meu mundo", "url": "./#/mundo", "icons": [{"src": "icons/icon-192.png", "sizes": "192x192"}]}
+ ]
+}
