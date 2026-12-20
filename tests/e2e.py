@@ -18,6 +18,14 @@ FAIL = []
 def check(cond, msg):
     print(('✓ ' if cond else '✗ ') + msg)
     if not cond: FAIL.append(msg)
+def make_photos(n, prefix, date='2031:12:25 10:30:00', size=(1200, 900)):
+    from PIL import Image, ImageDraw
+    paths = []
+    for i in range(n):
+        im = Image.new('RGB', size, (40 + i * 7 % 200, 120, 160 + i * 3 % 90)); d = ImageDraw.Draw(im); d.ellipse((200, 150, 900, 750), fill=(240, 200, 90))
+        ex = Image.Exif(); ex[0x8769] = {0x9003: date}
+        path = f'{OUT}/{prefix}{i}.jpg'; im.save(path, 'JPEG', quality=85, exif=ex); paths.append(path)
+    return paths
 def make_pdf(text, path):
     from reportlab.pdfgen import canvas
     c = canvas.Canvas(path); y = 800
@@ -77,6 +85,23 @@ async def main():
                 await go(pg, 't/t1/mais/pagar'); await pg.click('.pbtn[data-act=newCard]'); await pg.wait_for_timeout(300)
                 await pg.select_option('#sheet [name=preset]', 'Wise'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(400)
                 check(await pg.locator('.verdict').count() == 1, 'comparador indica o melhor cartão')
+                # memórias: fotos com data EXIF, legenda, capa e apresentação
+                await go(pg, 't/t1/mais/fotos'); await pg.set_input_files('input[data-act=addPhotos][multiple]', make_photos(3, 'f')); await pg.wait_for_timeout(2500)
+                check(await pg.locator('.pgrid .ph').count() == 3, 'três fotos adicionadas ao álbum')
+                check(await pg.evaluate("Object.values(JSON.parse(localStorage['viazza:v1']).recs).filter(r=>r.coll==='photo').every(r=>r.date==='2031-12-25'&&r.thumb.length<40000)"), 'data da foto lida do EXIF e miniatura leve')
+                await pg.locator('.pgrid .ph').first.click(); await pg.wait_for_timeout(600)
+                await pg.fill('#sheet [name=caption]', 'Primeiro dia no lago'); await pg.click('[data-act=setCover]'); await pg.click('[data-act=sheetSave]'); await pg.wait_for_timeout(500)
+                check(await pg.locator('.covb').count() == 1, 'foto definida como capa')
+                await pg.click('.showcard[data-act=slideshow]'); await pg.wait_for_timeout(700); await pg.screenshot(path=f'{OUT}/show_title.png')
+                check(await pg.locator('.show .bars i').count() == 5, 'apresentação com abertura, 3 fotos e encerramento')
+                await pg.click('.show .snext'); await pg.wait_for_timeout(900); await pg.screenshot(path=f'{OUT}/show_photo.png')
+                check(await pg.locator('.show .slide.photo img.kb').count() == 1, 'apresentação mostra a foto')
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500); check(await pg.locator('.show').count() == 0, 'apresentação fecha')
+                await go(pg, 't/t1/hoje'); check(await pg.locator('.memcard .strip .ph').count() == 3, 'cartão de memórias na aba Agora')
+                await go(pg, 't/x1/mais/fotos'); await pg.set_input_files('input[data-act=addPhotos][multiple]', make_photos(32, 'm', '2024:01:12 09:00:00', (320, 240))); await pg.wait_for_timeout(9000)
+                check(await pg.locator('.pgrid .ph').count() == 30, 'limite de 30 fotos por viagem respeitado')
+                await go(pg, 't/x1/hoje'); check(await pg.locator('.showcard[data-act=slideshow]').count() == 1, 'viagem passada oferece Relembrar')
+                await go(pg, 'mundo'); await go(pg, '', 900); check(await pg.locator('.thumb.photo').count() >= 1, 'capa aparece no histórico')
                 await go(pg, 'ajustes'); await pg.click('[data-act=showSnaps]'); await pg.wait_for_timeout(600)
                 check(await pg.locator('[data-act=restoreSnap]').count() >= 1, 'backup automático local criado')
                 await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(300)
@@ -88,6 +113,13 @@ async def main():
                 await go(pg2, 't/t1/malas'); await pg2.locator('input.ck[data-act=check]').first.check(); await pg2.wait_for_timeout(2200)
                 await go(pg, 'ajustes', 200); await pg.click('[data-act=syncNow]'); await pg.wait_for_timeout(1800)
                 check(await pg.evaluate("Object.values(JSON.parse(localStorage['viazza:v1']).recs).some(r=>r.coll==='check'&&r.done&&r.by==='Bruno')"), 'primeiro aparelho vê o item marcado pelo segundo')
+                await go(pg, 'ajustes', 200); await pg.click('[data-act=syncNow]'); await pg.wait_for_timeout(4000)
+                check(await pg.evaluate("Object.values(JSON.parse(localStorage['viazza:v1']).recs).filter(r=>r.coll==='photo'&&r.fileId).length") >= 3, 'fotos enviadas ao Drive')
+                await go(pg2, 'ajustes', 200); await pg2.click('[data-act=syncNow]'); await pg2.wait_for_timeout(2500)
+                await go(pg2, 't/t1/mais/fotos', 800); check(await pg2.locator('.pgrid .ph').count() == 3, 'segundo aparelho recebe o álbum')
+                await pg2.locator('.pgrid .ph').first.click(); await pg2.wait_for_timeout(2500)
+                info = await pg2.evaluate("(()=>{const im=document.querySelector('#phFull');const r=Object.values(JSON.parse(localStorage['viazza:v1']).recs).find(x=>x.coll==='photo'&&!x.del);return {full:im.naturalWidth,thumb:r.thumb.length,src:im.src.length}})()")
+                print('   ', info); check(info['full'] >= 1000, 'segundo aparelho baixa a foto em boa qualidade do Drive')
                 errs += e2; await ctx2.close()
             logged = await pg.evaluate("(JSON.parse(localStorage['viazza:v1']).ui.errors||[]).filter(e=>!/autocorreção/.test(e.msg)).map(e=>e.msg)")
             check(not errs and not logged, f'[{tag}] nenhum erro de JavaScript' + (f': {errs + logged}' if errs or logged else ''))

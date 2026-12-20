@@ -103,6 +103,7 @@ function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'json inválido' }); }
   if (!authorized_(body.token)) return out_({ ok: false, error: 'chave inválida' });
+  if (/^photo/.test(body.action || '')) { try { return out_(photo_(body)); } catch (err) { return out_({ ok: false, error: String(err && err.message || err) }); } }
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return out_({ ok: false, error: 'ocupado, tente de novo' });
   try {
@@ -115,6 +116,31 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ================= FOTOS (pasta "Viazza fotos" no Drive) ================= */
+const PHOTO_MAX = 4 * 1024 * 1024; // base64 de até ~3 MB
+function photoFolder_(trip) {
+  const it = DriveApp.getFoldersByName('Viazza fotos');
+  const root = it.hasNext() ? it.next() : DriveApp.createFolder('Viazza fotos');
+  const name = String(trip || 'geral').replace(/[^\w-]/g, '_').slice(0, 60);
+  const f = root.getFoldersByName(name); return f.hasNext() ? f.next() : root.createFolder(name);
+}
+function photo_(body) {
+  if (body.action === 'photoPut') {
+    const data = String(body.data || ''); if (!data || data.length > PHOTO_MAX) return { ok: false, error: 'foto grande demais' };
+    const mime = /^image\/(jpeg|png|webp)$/.test(body.mime) ? body.mime : 'image/jpeg';
+    const id = String(body.id || '').replace(/[^\w-]/g, '').slice(0, 40) || ('f' + Date.now());
+    const blob = Utilities.newBlob(Utilities.base64Decode(data), mime, id + '.jpg');
+    const file = photoFolder_(body.trip).createFile(blob);
+    return { ok: true, fileId: file.getId() };
+  }
+  if (body.action === 'photoGet') {
+    const file = DriveApp.getFileById(String(body.fileId || ''));
+    const b = file.getBlob(); return { ok: true, mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+  }
+  if (body.action === 'photoDel') { try { DriveApp.getFileById(String(body.fileId || '')).setTrashed(true); } catch (e) {} return { ok: true }; }
+  return { ok: false, error: 'ação desconhecida' };
 }
 
 /* ================= BACKUPS ================= */

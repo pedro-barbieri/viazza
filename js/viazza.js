@@ -32,6 +32,7 @@ share:'<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0
 doc:'<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
 phone:'<path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
 cloudsun:'<path d="M8 4.5v1.5M3.5 9H5M4.8 5.8l1 1M12.2 5.8l-1 1"/><path d="M5.6 11a3.5 3.5 0 0 1 6.3-2.6"/><path d="M8 19a3.5 3.5 0 0 1-.3-7 5 5 0 0 1 9.6 1.2A3 3 0 0 1 17 19z"/>',
 cloudy:'<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z"/>',
@@ -74,7 +75,7 @@ const toast=(msg,ok=true,act)=>{const t=$('#toast');t.innerHTML=`${ic(ok?'check'
  if(act){t.querySelector('.tact').onclick=()=>{t.classList.remove('on');act.fn()}}clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?5000:2400)};
 const go=fn=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(fn);else fn()};
 
-const APPV='3.1';
+const APPV='3.2';
 /* ================= DADOS ================= */
 const KEY='viazza:v1';
 let DB={recs:{},dirty:[],lastPull:0,cfg:{url:'',token:'',name:''},ui:{}};
@@ -131,7 +132,7 @@ async function syncNow(){
   DB.dirty=DB.dirty.filter(id=>!sent.some(x=>x.id===id&&DB.recs[id]&&DB.recs[id].ts===x.ts));
   let changed=false;
   (j.records||[]).forEach(x=>{const cur=DB.recs[x.id];if(!cur||(x.ts>cur.ts&&!DB.dirty.includes(x.id))){DB.recs[x.id]=x;changed=true}});
-  DB.lastPull=j.now||Date.now();DB.cfg.lastErr='';save();setSync('ok');
+  DB.lastPull=j.now||Date.now();DB.cfg.lastErr='';save();setSync('ok');setTimeout(uploadPhotos,500);
   if(changed&&!sheetOpen())render();
  }catch(e){DB.cfg.lastErr=String(e&&e.message||e);save();setSync('err')}
  busy=false;
@@ -320,7 +321,7 @@ function renderTab(t){
  const app=$('#app');const back=`<a class="navbtn" href="#/">${ic('back')}Viagens</a>`;
  const plus=a=>`<button class="circ" data-act="${a}" aria-label="Adicionar">${ic('plus')}</button>`;
  const V={hoje:[vToday,''],plano:[vPlan,plus('newItem')],malas:[vLists,plus('newList')],gastos:[vSpend,plus('newExp')],mais:[vMore,'']};
- if(R.tab==='mais'&&R.sub){const S={pessoas:[vPeople,plus('newPerson'),'Viajantes'],reservas:[vWallet,'','Reservas'],pagar:[vPay,plus('newCard'),'Pagamentos'],info:[vInfo,plus('newInfo'),'Informações'],viagem:[vTripSet,'','Ajustes da viagem']}[R.sub]||[vMore,''];
+ if(R.tab==='mais'&&R.sub){const S={fotos:[vPhotos,'','Memórias'],pessoas:[vPeople,plus('newPerson'),'Viajantes'],reservas:[vWallet,'','Reservas'],pagar:[vPay,plus('newCard'),'Pagamentos'],info:[vInfo,plus('newInfo'),'Informações'],viagem:[vTripSet,'','Ajustes da viagem']}[R.sub]||[vMore,''];
   app.innerHTML=S[0](t);nav(`<a class="navbtn" href="#/t/${t.id}/mais">${ic('back')}Mais</a>`,S[2]||'',S[1]);return}
  const v=V[R.tab]||V.hoje;app.innerHTML=v[0](t);nav(back,t.name,`<span style="display:flex;gap:8px">${syncBtn()}${v[1]}</span>`);
  if(R.tab==='plano'){const b=document.querySelector('.seg [aria-pressed=true]');b&&b.scrollIntoView({inline:'center',block:'nearest'})}
@@ -364,12 +365,13 @@ function vHome(){
  const up=T.filter(t=>!isPast(t)),past=T.filter(isPast).sort((a,b)=>b.start.localeCompare(a.start)),w=worldStats();
  setTimeout(()=>{geocodeAll();mountGlobe($('#miniGlobe'),pinsOf(),{max:132,interactive:false,label:'Globo com os lugares visitados'})},0);
  return `<div><div class="hello"><div><h1>Olá${nm?', '+esc(nm):''} 👋</h1><p>${up.length?'Pronto para a próxima viagem?':T.length?'Que tal planejar a próxima?':'Vamos planejar a primeira viagem?'}</p></div></div>
+ ${(()=>{const o=onThisDay();if(!o)return '';const yrs=new Date().getFullYear()-+o.start.slice(0,4);const c=coverOf(o);return `<button class="showcard otd" data-act="slideshowTrip" data-id="${o.id}" style="background-image:url('${safeImg(c.thumb)}')"><span class="shade"></span><span class="in"><span class="plab">${yrs===1?'Há um ano':`Há ${yrs} anos`}</span><b>${esc(placeOf(o).city)}</b><span>${esc(o.name)} · toque para relembrar</span></span><span class="play" aria-hidden="true">${PLAY}</span></button>`})()}
  ${up.length?`<div class="passes">${up.map(pass).join('')}</div>`:`<div class="empty"><b>${T.length?'Nenhuma viagem marcada':'Nenhuma viagem ainda'}</b>Crie uma viagem com o botão + ${T.length?'':'ou importe um arquivo .viazza.json em Ajustes'}.</div><button class="pbtn" data-act="newTrip">${ic('plus')}Nova viagem</button>`}
  <a class="worldcard" href="#/mundo"><div id="miniGlobe" class="mglobe"></div><div class="wtxt"><span class="plab">Meu mundo</span><b>${w.trips?`${w.trips} ${w.trips===1?'viagem feita':'viagens feitas'}`:'Seu mapa de viagens'}</b><span>${w.trips?`${w.countries} ${w.countries===1?'país':'países'} · ${w.days} dias na estrada`:'Marque os lugares que você já visitou'}</span><span class="go">Abrir o globo ${ic('chev')}</span></div></a>
  ${past.length?`<h2 class="h2">Já feitas<a class="act" href="#/mundo">Ver todas</a></h2><div class="group">${past.slice(0,3).map(histRow).join('')}</div>`:''}
  <p class="foot">${syncOn()?'<span class="syncdot"></span> Sincronização ligada':'Dados salvos neste aparelho. Ligue a sincronização em Ajustes para compartilhar com a família.'}</p></div>`;
 }
-const histRow=t=>{const p=placeOf(t);return `<a class="row" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}"><span class="thumb"><img src="img/ilha-${sceneOf(t)}-p.webp" alt="" loading="lazy"></span><span class="txt"><span class="tt">${esc(t.name)}</span><span class="dd">${esc(p.city)}${p.rest?', '+esc(p.rest):''} · ${MES[dObj(t.start).getUTCMonth()]} ${dObj(t.start).getUTCFullYear()} · ${nDays(t)} dias</span>${stars(t.rating)}</span><span class="chev">${ic('chev')}</span></a>`};
+const histRow=t=>{const p=placeOf(t);return `<a class="row" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}">${(()=>{const c=coverOf(t);return c?`<span class="thumb photo">${thumbImg(c)}</span>`:`<span class="thumb"><img src="img/ilha-${sceneOf(t)}-p.webp" alt="" loading="lazy"></span>`})()}<span class="txt"><span class="tt">${esc(t.name)}</span><span class="dd">${esc(p.city)}${p.rest?', '+esc(p.rest):''} · ${MES[dObj(t.start).getUTCMonth()]} ${dObj(t.start).getUTCFullYear()} · ${nDays(t)} dias</span>${stars(t.rating)}</span><span class="chev">${ic('chev')}</span></a>`};
 
 /* ================= TELA: MEU MUNDO ================= */
 function vWorld(){
@@ -388,7 +390,7 @@ function vWorld(){
  ${past.length?years.map(y=>`<div class="group"><div class="ghead"><span class="t">${y}</span></div>${past.filter(t=>t.start.startsWith(y)).map(histRow).join('')}</div>`).join(''):`<div class="empty"><b>Nenhuma viagem feita ainda</b>Adicione as viagens que vocês já fizeram para preencher o globo.</div>`}
  <button class="pbtn ghost" data-act="newPast">${ic('plus')}Adicionar viagem que já fiz</button></div>`}
 function pickCard(t){const el=$('#pick');if(!el)return;const p=placeOf(t);
- el.innerHTML=`<a class="row" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}"><span class="thumb"><img src="img/ilha-${sceneOf(t)}-p.webp" alt=""></span><span class="txt"><span class="tt">${esc(t.name)}</span><span class="dd">${esc(p.city)}${t.country?', '+esc(t.country):''} · ${dShort(t.start)}/${dObj(t.start).getUTCFullYear()} · ${nDays(t)} dias</span>${stars(t.rating)}${t.memo?`<span class="dd memo">“${esc(t.memo)}”</span>`:''}</span><span class="chev">${ic('chev')}</span></a>`;el.classList.add('on')}
+ el.innerHTML=`<a class="row" href="#/t/${t.id}/hoje" style="--h:${+t.hue||195}">${(()=>{const c=coverOf(t);return c?`<span class="thumb photo">${thumbImg(c)}</span>`:`<span class="thumb"><img src="img/ilha-${sceneOf(t)}-p.webp" alt=""></span>`})()}<span class="txt"><span class="tt">${esc(t.name)}</span><span class="dd">${esc(p.city)}${t.country?', '+esc(t.country):''} · ${dShort(t.start)}/${dObj(t.start).getUTCFullYear()} · ${nDays(t)} dias</span>${stars(t.rating)}${t.memo?`<span class="dd memo">“${esc(t.memo)}”</span>`:''}</span><span class="chev">${ic('chev')}</span></a>`;el.classList.add('on')}
 
 /* ================= VIAJANTES ================= */
 function vPeople(t){const P=all(t.id,'person').sort((a,b)=>(a.order||0)-(b.order||0));
@@ -451,7 +453,8 @@ function vToday(t){
  ${wxCard(t)}
  <div class="dcard">${diorama(sceneOf(t))}${fl}</div>
  <div class="stats"><a href="#/t/${t.id}/plano">${ic('bolt')}<b style="color:${pend.length?'#B66D10':'var(--moss)'}">${pend.length}</b>Pendências</a><a href="#/t/${t.id}/malas">${ic('suitcase')}<b>${checks.length?Math.round(done/checks.length*100):0}%</b>Malas</a><a href="#/t/${t.id}/gastos">${ic('wallet')}<b>${brl0(spent)}</b>Gasto</a><a href="#/t/${t.id}/mais/pagar">${ic('card')}<b>${cards().length?esc((bestCard(t).name||'—').split(' ')[0]):'Definir'}</b>Cartão</a></div>
- <div class="quick" role="group" aria-label="Atalhos"><button data-act="importOpen">${ic('doc')}<span>Importar reserva</span></button><button data-act="newExp">${ic('wallet')}<span>Lançar gasto</span></button><a href="#/t/${t.id}/mais/reservas">${ic('card')}<span>Reservas</span></a><a href="#/t/${t.id}/malas">${ic('suitcase')}<span>Malas</span></a></div>
+ <div class="quick" role="group" aria-label="Atalhos"><button data-act="importOpen">${ic('doc')}<span>Importar reserva</span></button><button data-act="newExp">${ic('wallet')}<span>Lançar gasto</span></button><a href="#/t/${t.id}/mais/reservas">${ic('card')}<span>Reservas</span></a><a href="#/t/${t.id}/mais/fotos">${ic('cam')}<span>Memórias</span></a></div>
+ ${memoryCard(t)}
  ${pend.length?`<h2 class="h2">Resolver antes</h2><div class="group">${pend.map(rowItem(t)).join('')}</div>`:''}
  <h2 class="h2">A seguir<a class="act" href="#/t/${t.id}/plano">Ver plano</a></h2><div class="group">${next.length?next.map(i=>`<button class="row" data-act="openItem" data-id="${i.id}">${tile(i.type,1)}<span class="txt"><span class="tt">${esc(i.title)}</span><span class="dd">${dLabel(i.date)}${i.time?' · '+esc(i.time):''}${i.place?' · '+esc(i.place):''}</span></span><span class="chev">${ic('chev')}</span></button>`).join(''):`<div class="row"><span class="txt"><span class="dd">Nada agendado. Adicione itens na aba Plano.</span></span></div>`}</div></div>`;
 }
@@ -502,7 +505,7 @@ function vSpend(t){
 function vMore(t){
  const R2=(href,i,c,tt,dd)=>`<a class="row" href="${href}"><span class="tile ${c}">${ic(i)}</span><span class="txt"><span class="tt">${tt}</span>${dd?`<span class="dd">${dd}</span>`:''}</span><span class="chev">${ic('chev')}</span></a>`;
  return `<div><h1 class="ltitle">Mais</h1><p class="lsub">${esc(t.name)}</p>
- <div class="group">${R2(`#/t/${t.id}/mais/pagar`,'card','t-lup','Pagamentos','Qual cartão ou conta usar')}${R2(`#/t/${t.id}/mais/reservas`,'doc','t-lake','Reservas','Códigos de voo, hotel e carro')}${R2(`#/t/${t.id}/mais/pessoas`,'people','t-moss','Viajantes',all(t.id,'person').length+' pessoa(s) e documentos')}${R2(`#/t/${t.id}/mais/info`,'info','t-sun','Informações','Emergência, clima, regras e contatos')}${R2(`#/t/${t.id}/mais/viagem`,'gear','t-ink','Ajustes da viagem','Datas, cotações, orçamentos, exportar')}</div>
+ <div class="group">${R2(`#/t/${t.id}/mais/pagar`,'card','t-lup','Pagamentos','Qual cartão ou conta usar')}${R2(`#/t/${t.id}/mais/fotos`,'cam','t-rose','Memórias',`${all(t.id,'photo').length} de ${PHOTO_LIMIT} fotos`)}${R2(`#/t/${t.id}/mais/reservas`,'doc','t-lake','Reservas','Códigos de voo, hotel e carro')}${R2(`#/t/${t.id}/mais/pessoas`,'people','t-moss','Viajantes',all(t.id,'person').length+' pessoa(s) e documentos')}${R2(`#/t/${t.id}/mais/info`,'info','t-sun','Informações','Emergência, clima, regras e contatos')}${R2(`#/t/${t.id}/mais/viagem`,'gear','t-ink','Ajustes da viagem','Datas, cotações, orçamentos, exportar')}</div>
  <div class="group">${R2('#/ajustes','cloud','t-moss','Sincronização',syncOn()?'Ligada':'Desligada')}</div></div>`;
 }
 
@@ -670,6 +673,100 @@ function applyPreset(name){const r=presetBy(name);if(!r)return;const [nm,iof,sp,
  $('#presetSrc').textContent=`Valores de referência de mercado (dez/2026).${bm==='pts'?' Este cartão dá pontos: informe quantos por US$ no seu plano.':''} Confira no app do seu banco e ajuste se forem diferentes.`}
 function sheetInfo(t,x){x=x||{title:'',body:''};openSheet(x.id?'Editar informação':'Nova informação',`<div class="group form">${F('Título','title',x.title,{req:1})}${F('Texto','body',x.body,{area:1})}</div>${x.id?`<button class="pbtn danger" data-act="delInfo" data-id="${x.id}">${ic('trash')}Apagar</button>`:''}`,()=>{if(!fv('title')){toast('Dê um título',false);return false}put({...x,coll:'info',trip:t.id,title:fv('title'),body:fv('body'),order:x.order??all(t.id,'info').length});toast('Salvo')})}
 
+/* ================= MEMÓRIAS (fotos da viagem) ================= */
+const PHOTO_LIMIT=30;
+const PH={db:null,open(){return this.db||(this.db=new Promise((ok,bad)=>{try{const r=indexedDB.open('viazza-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('img',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}catch(e){bad(e)}}))},
+ async op(mode,fn){const db=await this.open();return new Promise((ok,bad)=>{const t=db.transaction('img',mode);const q=fn(t.objectStore('img'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>bad(t.error)})},
+ get(id){return this.op('readonly',s=>s.get(id)).then(x=>x&&x.data).catch(()=>null)},put(id,data){return this.op('readwrite',s=>s.put({id,data}))},del(id){return this.op('readwrite',s=>s.delete(id)).catch(()=>{})}};
+const photosOf=t=>all(t.id,'photo').sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||''))||(a.order||0)-(b.order||0));
+const coverOf=t=>{const P=photosOf(t);return P.find(p=>p.id===t.cover)||P[0]||null};
+/* data da foto (EXIF DateTimeOriginal), sem bibliotecas */
+async function exifDate(file){try{const b=new DataView(await file.slice(0,196608).arrayBuffer());if(b.getUint16(0)!==0xFFD8)return null;let o=2;
+ while(o<b.byteLength-4){const m=b.getUint16(o),len=b.getUint16(o+2);if(m===0xFFE1&&b.getUint32(o+4)===0x45786966){const t=o+10,le=b.getUint16(t)===0x4949,u16=x=>b.getUint16(x,le),u32=x=>b.getUint32(x,le);
+   const ifd=(off,tag)=>{const n=u16(t+off);for(let i=0;i<n;i++){const e=t+off+2+i*12;if(u16(e)===tag)return e}return 0};
+   let e=ifd(u32(t+4),0x8769);if(!e)return null;const sub=u32(e+8);e=ifd(sub,0x9003)||ifd(sub,0x9004);if(!e)return null;const p=t+u32(e+8);let s='';for(let i=0;i<19;i++)s+=String.fromCharCode(b.getUint8(p+i));
+   const m2=/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(s);return m2?{date:`${m2[1]}-${m2[2]}-${m2[3]}`,time:`${m2[4]}:${m2[5]}`}:null}
+  if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return null}
+async function loadImg(file){if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}const u=URL.createObjectURL(file);const im=new Image();im.src=u;try{await im.decode()}finally{setTimeout(()=>URL.revokeObjectURL(u),2000)}return im}
+function jpeg(src,max,q){const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight,k=Math.min(1,max/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+ const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);let d=c.toDataURL('image/jpeg',q);return {data:d,w:c.width,h:c.height}}
+async function addPhotos(t,files){
+ const have=all(t.id,'photo').length,room=PHOTO_LIMIT-have;if(room<=0){toast(`O álbum já tem ${PHOTO_LIMIT} fotos. Apague uma para trocar.`,false);return}
+ const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name)).slice(0,room);
+ if(files.length>room)toast(`Cabem só mais ${room} foto(s) neste álbum`,false);
+ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+ busySheet('Preparando as fotos…');let n=0,first='';
+ for(const f of list){const st=$('#busyMsg');if(st)st.textContent=`Preparando foto ${n+1} de ${list.length}…`;
+  try{const ex=await exifDate(f);const img=await loadImg(f);const full=jpeg(img,1600,.82);let th=jpeg(img,360,.7);if(th.data.length>38000)th=jpeg(img,300,.55);
+   const lm=new Date(f.lastModified||Date.now()),loc=`${lm.getFullYear()}-${pad(lm.getMonth()+1)}-${pad(lm.getDate())}`;
+   const date=ex?ex.date:loc,time=ex?ex.time:`${pad(lm.getHours())}:${pad(lm.getMinutes())}`;
+   const rec=put({coll:'photo',trip:t.id,date,time,caption:'',thumb:th.data,w:full.w,h:full.h,fileId:'',order:have+n},true);
+   await PH.put(rec.id,full.data);n++;if(!first||date<first)first=date}catch(e){logErr('foto: '+(e.message||e))}}
+ closeSheet();render();toast(n?`${n} ${n===1?'foto guardada':'fotos guardadas'}`:'Não foi possível ler as fotos',!!n);uploadPhotos()}
+let upBusy=false;
+async function uploadPhotos(){if(!syncOn()||upBusy||!navigator.onLine)return;upBusy=true;
+ try{for(const r of Object.values(DB.recs).filter(r=>r.coll==='photo'&&!r.del&&!r.fileId)){const d=await PH.get(r.id);if(!d)continue;
+   const res=await (await fetch(DB.cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'photoPut',token:DB.cfg.token,trip:r.trip,id:r.id,mime:'image/jpeg',data:d.split(',')[1]})})).json();
+   if(res.ok&&res.fileId){const cur=get(r.id);if(cur)put({...cur,fileId:res.fileId},true)}else break}}catch(e){}upBusy=false}
+async function fullPhoto(r){let d=await PH.get(r.id);if(d)return safeImg(d)===d?d:r.thumb;
+ if(r.fileId&&syncOn()&&navigator.onLine){try{const res=await (await fetch(DB.cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'photoGet',token:DB.cfg.token,fileId:r.fileId})})).json();
+  if(res.ok){d=`data:${/^image\/(jpeg|png|webp)$/.test(res.mime)?res.mime:'image/jpeg'};base64,${res.data}`;if(safeImg(d)!==d)return r.thumb;PH.put(r.id,d);return d}}catch(e){}}
+ return safeImg(r.thumb)}
+const safeImg=d=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d||'')?d:'img/ilha-lagos-p.webp';
+const thumbImg=(p,cls='')=>`<img class="${cls}" src="${safeImg(p.thumb)}" alt="${esc(p.caption||'Foto da viagem')}" loading="lazy" decoding="async">`;
+const addPhotoBtn=(t,label='Adicionar fotos',cls='pbtn')=>{const full=all(t.id,'photo').length>=PHOTO_LIMIT;if(full)return `<button class="${cls} ghost" disabled>${ic('check')}Álbum completo (${PHOTO_LIMIT})</button>`;
+ return `<div class="addph${cls==='pbtn'?'':' small'}" role="group" aria-label="${label}"><label class="${cls}">${ic('cam')}Tirar foto<input type="file" accept="image/*" capture="environment" data-act="addPhotos" class="fileover" aria-label="Tirar foto com a câmera"></label><label class="${cls} ${cls==='pbtn'?'ghost':''}">${ic('grid')}Da galeria<input type="file" accept="image/*" multiple data-act="addPhotos" class="fileover" aria-label="Escolher fotos da galeria"></label></div>`};
+function vPhotos(t){const P=photosOf(t),days=[...new Set(P.map(p=>p.date))].sort();const cov=coverOf(t);
+ return `<div><h1 class="ltitle">Memórias</h1><p class="lsub">${P.length} de ${PHOTO_LIMIT} fotos · guarde os melhores momentos de cada dia.</p>
+ ${P.length?`<button class="showcard" data-act="slideshow" style="background-image:url('${safeImg(cov.thumb)}')"><span class="shade"></span><span class="in"><span class="plab">Relembrar</span><b>${esc(t.name)}</b><span>${P.length} ${P.length===1?'foto':'fotos'} · ${days.length} ${days.length===1?'dia':'dias'}</span></span><span class="play" aria-hidden="true">${PLAY}</span></button>`:`<div class="empty photoempty">${diorama(sceneOf(t))}<b>Comece o álbum da viagem</b>Escolha até ${PHOTO_LIMIT} fotos: uma ou duas por dia já contam a história. Elas ficam leves e aparecem para a família.</div>`}
+ ${addPhotoBtn(t)}
+ <div class="pbar"><i style="width:${P.length/PHOTO_LIMIT*100}%"></i></div>
+ ${days.map(d=>{const g=all(t.id,'day').find(x=>x.date===d);const ps=P.filter(p=>p.date===d);return `<h2 class="h2 dayh"><span>${dLabel(d)}${g?`<small>${esc(g.title)}</small>`:''}</span></h2><div class="pgrid">${ps.map(p=>`<button class="ph" data-act="openPhoto" data-id="${p.id}" aria-label="Abrir foto${p.caption?': '+esc(p.caption):''}">${thumbImg(p)}${p.caption?'<span class="cap">'+ic('edit')+'</span>':''}${t.cover===p.id?'<span class="covb">Capa</span>':''}</button>`).join('')}</div>`}).join('')}
+ ${P.length?'<p class="note">As fotos são reduzidas para cerca de 300 KB cada. Com a sincronização ligada, as originais reduzidas ficam na pasta "Viazza fotos" do seu Google Drive.</p>':''}</div>`}
+const PLAY='<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>';
+async function openPhoto(t,id){const p=get(id);if(!p)return;
+ openSheet('Foto',`<div class="phview"><img id="phFull" src="${safeImg(p.thumb)}" alt=""></div>
+ <div class="group form">${F('Legenda','caption',p.caption||'',{area:1,ph:'O que estava acontecendo?'})}${F('Dia','date',p.date,{type:'date'})}</div>
+ <div class="chips" style="margin-top:12px"><button class="chip ${t.cover===p.id?'on':''}" data-act="setCover" data-id="${p.id}">${ic('flag')}${t.cover===p.id?'É a capa':'Usar como capa'}</button>${navigator.share?`<button class="chip" data-act="sharePhoto" data-id="${p.id}">${ic('share')}Compartilhar</button>`:''}</div>
+ <button class="pbtn danger" data-act="delPhoto" data-id="${p.id}">${ic('trash')}Apagar foto</button>`,
+ ()=>{put({...get(id),caption:fv('caption').slice(0,280),date:fv('date')||p.date});toast('Foto atualizada')});
+ const d=await fullPhoto(p);const im=$('#phFull');if(im&&d)im.src=d}
+/* ---------- apresentação "Relembrar" ---------- */
+let SHOW=null;
+async function slideshow(t){const P=photosOf(t);if(!P.length)return;
+ const el=document.createElement('div');el.className='show';el.setAttribute('role','dialog');el.setAttribute('aria-label','Relembrar '+t.name);
+ const slides=[{title:1},...P,{end:1}];
+ el.innerHTML=`<div class="bars">${slides.map(()=>'<i><b></b></i>').join('')}</div><button class="sx" data-act="showClose" aria-label="Fechar">✕</button><div class="stage"></div><button class="sprev" aria-label="Anterior"></button><button class="snext" aria-label="Próxima"></button>`;
+ document.body.appendChild(el);document.body.classList.add('noscroll');requestAnimationFrame(()=>el.classList.add('on'));
+ const stage=el.querySelector('.stage'),bars=[...el.querySelectorAll('.bars i')];const cov=coverOf(t);let i=0,timer=null,paused=false;
+ const DUR=matchMedia('(prefers-reduced-motion: reduce)').matches?6000:5000;
+ async function show(k){i=Math.max(0,Math.min(slides.length-1,k));clearTimeout(timer);bars.forEach((b,j)=>{b.className=j<i?'done':j===i?'run':'';b.querySelector('b').style.animationDuration=DUR+'ms'});
+  const s=slides[i];let html;
+  if(s.title)html=`<div class="slide title" style="background-image:url('${safeImg(cov.thumb)}')"><div class="tin"><span class="plab">Relembrar</span><h2>${esc(t.name)}</h2><p>${dLabel(t.start)} a ${dLabel(t.end)}</p></div></div>`;
+  else if(s.end)html=`<div class="slide endsl">${diorama(sceneOf(t))}<h2>Que viagem!</h2><p>${P.length} ${P.length===1?'foto':'fotos'} · ${nDays(t)} dias${t.rating?' · '+'★'.repeat(t.rating):''}</p>${t.memo?`<p class="memo">“${esc(t.memo)}”</p>`:''}<button class="pbtn" data-act="showClose">Fechar</button></div>`;
+  else{const g=all(t.id,'day').find(x=>x.date===s.date);html=`<div class="slide photo"><div class="sbg" style="background-image:url('${safeImg(s.thumb)}')"></div><img class="kb ${['k1','k2','k3','k4'][i%4]}" src="${safeImg(s.thumb)}" alt=""><div class="scap"><span>${dLabel(s.date)}${g?' · '+esc(g.title):''}</span>${s.caption?`<b>${esc(s.caption)}</b>`:''}</div></div>`}
+  stage.innerHTML=html;stage.firstElementChild.classList.add('in');
+  if(!s.title&&!s.end){fullPhoto(s).then(d=>{const im=stage.querySelector('img.kb');if(im&&d&&slides[i]===s){im.src=d;const bg=stage.querySelector('.sbg');if(bg)bg.style.backgroundImage=`url('${d}')`}});const nx=slides[i+1];if(nx&&nx.id)fullPhoto(nx)}
+  if(!s.end&&!paused)timer=setTimeout(()=>show(i+1),DUR)}
+ function close(){clearTimeout(timer);el.classList.remove('on');document.body.classList.remove('noscroll');document.removeEventListener('keydown',key);setTimeout(()=>el.remove(),300);SHOW=null}
+ const key=e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight')show(i+1);if(e.key==='ArrowLeft')show(i-1)};
+ document.addEventListener('keydown',key);
+ el.querySelector('.snext').onclick=()=>show(i+1);el.querySelector('.sprev').onclick=()=>show(i-1);
+ el.addEventListener('click',e=>{if(e.target.closest('[data-act=showClose]'))close()});
+ let hold=null;el.addEventListener('pointerdown',()=>{hold=setTimeout(()=>{paused=true;clearTimeout(timer);el.classList.add('paused')},250)});
+ el.addEventListener('pointerup',()=>{clearTimeout(hold);if(paused){paused=false;el.classList.remove('paused');timer=setTimeout(()=>show(i+1),DUR/2)}});
+ SHOW={close};show(0);el.querySelector('.sx').focus()}
+/* ---------- cartões de memória ---------- */
+function memoryCard(t){const P=photosOf(t),td=todayIn(t),during=td>=t.start&&td<=t.end,past=td>t.end;
+ if(!P.length&&!during&&!past)return '';
+ const today=P.filter(p=>p.date===td);
+ if(past&&P.length){const c=coverOf(t);return `<button class="showcard" data-act="slideshow" style="background-image:url('${safeImg(c.thumb)}')"><span class="shade"></span><span class="in"><span class="plab">Relembrar</span><b>${esc(t.name)}</b><span>${P.length} fotos · toque para assistir</span></span><span class="play" aria-hidden="true">${PLAY}</span></button>`}
+ return `<div class="memcard"><div class="mh"><span><b>Memórias</b><span>${during?(today.length?`${today.length} foto(s) de hoje`:'Ainda sem foto de hoje'):`${P.length} de ${PHOTO_LIMIT} fotos`}</span></span><a class="act" href="#/t/${t.id}/mais/fotos">Ver álbum</a></div>
+ ${P.length?`<div class="strip">${P.slice(-8).reverse().map(p=>`<button class="ph" data-act="openPhoto" data-id="${p.id}">${thumbImg(p)}</button>`).join('')}</div>`:''}
+ ${during||P.length?addPhotoBtn(t,during&&!today.length?'Adicionar a foto do dia':'Adicionar fotos','chip big'):''}</div>`}
+function onThisDay(){const now=new Date(),md=`${pad(now.getMonth()+1)}-${pad(now.getDate())}`,y=now.getFullYear();
+ return trips().filter(t=>isPast(t)&&photosOf(t).length&&+t.start.slice(0,4)<y).find(t=>{const a=t.start.slice(5),b=t.end.slice(5);return a<=b?md>=a&&md<=b:(md>=a||md<=b)})}
+
 /* ================= IMPORTAR VOUCHER ================= */
 const loadScript=src=>new Promise((ok,bad)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(new Error('Não foi possível carregar '+src));document.head.appendChild(s)});
 let PDFJS=null;
@@ -727,7 +824,7 @@ function pasteSheet(t){openSheet('Colar texto',`<div class="group form">${F('Tex
 const T=()=>R.trip&&get(R.trip);
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,t=T();
- if(['check','import','amt','cvv','importFile','preset'].includes(a))return;
+ if(['check','import','amt','cvv','importFile','preset','addPhotos'].includes(a))return;
  if(el.tagName==='BUTTON'||el.tagName==='A')ev.preventDefault&&el.tagName==='BUTTON'&&ev.preventDefault();
  switch(a){
   case 'newTrip':return sheetTrip();
@@ -743,6 +840,12 @@ document.addEventListener('click',ev=>{
   case 'syncNow':toast('Sincronizando…');return syncNow().then(()=>{render();toast(syncState==='ok'?'Tudo sincronizado':'Não conectou. Confira a internet, a URL e a chave.',syncState==='ok')});
   case 'saveHome':{const q=$('#homeIn').value.trim();if(!q){DB.cfg.home=null;save();render();toast('Cidade removida');return}
    toast('Localizando…');fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.split(',')[0])}&count=1&language=pt`).then(r=>r.json()).then(g=>{const r=(g.results||[])[0];if(!r)throw 0;DB.cfg.home={q,name:`${r.name}${r.admin1?', '+r.admin1:''}, ${r.country||''}`,lat:r.latitude,lon:r.longitude};save();render();toast('Cidade salva')}).catch(()=>{DB.cfg.home={q};save();render();toast('Não localizei agora. Tente com internet.',false)});return}
+  case 'openPhoto':return openPhoto(t,el.dataset.id);
+  case 'slideshow':return slideshow(t);
+  case 'slideshowTrip':return slideshow(get(el.dataset.id));
+  case 'setCover':{put({...t,cover:el.dataset.id},true);document.querySelectorAll('[data-act=setCover]').forEach(b=>{b.classList.add('on');b.innerHTML=ic('flag')+'É a capa'});toast('Capa da viagem definida');return}
+  case 'sharePhoto':{const p=get(el.dataset.id);fullPhoto(p).then(async d=>{try{const blob=await (await fetch(d)).blob();const f=new File([blob],'viazza-foto.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:p.caption||t.name});else await navigator.share({title:t.name,text:p.caption||t.name})}catch(e){}});return}
+  case 'delPhoto':{const id=el.dataset.id,fid=(get(id)||{}).fileId;closeSheet();delUndo([id],'Foto apagada');setTimeout(()=>{const r=DB.recs[id];if(r&&r.del){PH.del(id);if(fid&&syncOn())fetch(DB.cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'photoDel',token:DB.cfg.token,fileId:fid})}).catch(()=>{})}},6000);return}
   case 'showSnaps':return BK.list().then(L=>openSheet('Backups automáticos',L.length?`<p class="lsub" style="margin:4px 4px 12px">Restaurar volta todas as viagens para aquele momento, inclusive na planilha da família. O estado atual é guardado antes.</p><div class="group">${L.map(x=>`<button class="row" data-act="restoreSnap" data-at="${x.at}"><span class="tile">${ic('cal')}</span><span class="txt"><span class="tt">${new Date(x.at).toLocaleString('pt-BR',{dateStyle:'medium',timeStyle:'short'})}</span><span class="dd">${esc(x.reason)} · ${x.n} registros</span></span><span class="chev">${ic('chev')}</span></button>`).join('')}</div>`:'<div class="empty"><b>Ainda não há backups</b>O primeiro é feito automaticamente hoje.</div>')).catch(()=>toast('Este navegador não permite backups locais',false));
   case 'restoreSnap':if(!confirm('Restaurar este backup? As alterações feitas depois dele serão desfeitas em todos os aparelhos.'))return;closeSheet();return restoreSnap(+el.dataset.at);
   case 'showErrors':return openSheet('Registro de erros',`<p class="lsub" style="margin:4px 4px 12px">Erros que o app encontrou e contornou. Se algo parecer errado, envie este texto para quem cuida do app.</p><div class="group form">${F('Registro','errlog',(DB.ui.errors||[]).map(e=>`${new Date(e.at).toLocaleString('pt-BR')} · ${e.msg}`).join('\n')||'Nenhum erro registrado.',{area:1})}</div>`);
@@ -788,6 +891,7 @@ function confirmDel(what){return window.confirm(`Apagar ${what}?`)}
 function delUndo(ids,label){const prev=ids.map(id=>({...DB.recs[id]}));ids.forEach(id=>del(id,true));render();toast(label,true,{label:'Desfazer',fn:()=>{prev.forEach(r=>put({...r,del:0},true));render();toast('Restaurado')}})}
 document.addEventListener('change',ev=>{const el=ev.target;
  if(el.dataset.act==='preset'){applyPreset(el.value);return}
+ if(el.dataset.act==='addPhotos'&&el.files.length){const fl=[...el.files];el.value='';return addPhotos(T(),fl)}
  if(el.dataset.act==='importFile'&&el.files.length){const fl=[...el.files];return importFiles(T(),fl)}
  if(el.dataset.act==='check'){const c=get(el.dataset.id);put({...c,done:el.checked?1:0},true);setTimeout(render,250)}
  if(el.dataset.act==='import'&&el.files[0]){const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);const recs=j.records||j;if(!Array.isArray(recs))throw 0;let n=0;recs.forEach(x=>{if(x&&x.id&&x.coll){put({...x},true);n++}});toast(`${n} registros importados`);location.hash='#/';render()}catch(e){toast('Arquivo inválido',false)}};r.readAsText(el.files[0])}

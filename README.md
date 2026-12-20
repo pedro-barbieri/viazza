@@ -51,3 +51,10 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 - **Autocorreção**: ao abrir, o app confere os dados e repara campos inválidos; se o armazenamento do navegador corromper, recupera do último backup. Erros são contornados e registrados em Ajustes (toque na versão, no rodapé).
 - **Testes automáticos**: `bash tests/run_all.sh` roda os testes do leitor de vouchers, do backend (com o `Code.gs` real) e de ponta a ponta (todas as telas em 4 tamanhos, importação de PDF, desfazer, comparador, backup e sincronização entre dois aparelhos). O GitHub Actions roda tudo a cada atualização e uma vez por dia.
 - Os testes usam só dados fictícios (`tests/fixtures`).
+
+## Memórias (versão 3.2)
+
+- Álbum de até **30 fotos por viagem** (Mais › Memórias, atalho na aba Agora). **Tirar foto** abre a câmera; **Da galeria** escolhe várias de uma vez.
+- As fotos são reduzidas no próprio celular (cerca de 300 KB cada, com miniatura de ~25 KB). A data vem da própria foto (EXIF).
+- Legenda, **capa da viagem** (aparece no histórico e no globo), **Relembrar** (apresentação em tela cheia, estilo stories) e o cartão **"Há um ano…"** na tela inicial no aniversário de uma viagem.
+- Com a sincronização ligada, as fotos ficam na pasta **"Viazza fotos"** do Google Drive de quem instalou o Apps Script e aparecem para a família. **É preciso reimplantar o `Code.gs` (Gerenciar implantações › Nova versão) e autorizar o acesso ao Drive.**
