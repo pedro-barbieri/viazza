@@ -75,7 +75,7 @@ const toast=(msg,ok=true,act)=>{const t=$('#toast');t.innerHTML=`${ic(ok?'check'
  if(act){t.querySelector('.tact').onclick=()=>{t.classList.remove('on');act.fn()}}clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),act?5000:2400)};
 const go=fn=>{if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(fn);else fn()};
 
-const APPV='3.2';
+const APPV='3.2.1';
 /* ================= DADOS ================= */
 const KEY='viazza:v1';
 let DB={recs:{},dirty:[],lastPull:0,cfg:{url:'',token:'',name:''},ui:{}};
@@ -797,7 +797,7 @@ function openImport(t){
  <button class="row" data-act="importPaste"><span class="tile t-sun">${ic('edit')}</span><span class="txt"><span class="tt">Colar texto</span><span class="dd">Copie o e-mail de confirmação e cole aqui</span></span><span class="chev">${ic('chev')}</span></button>
  <button class="row" data-act="newItemManual"><span class="tile t-ink">${ic('plus')}</span><span class="txt"><span class="tt">Preencher manualmente</span><span class="dd">Voo, hospedagem, passeio, nota…</span></span><span class="chev">${ic('chev')}</span></button></div>
  <p class="note">Os arquivos são lidos no próprio celular e não são guardados nem enviados. A leitura de fotos usa um componente baixado da internet na primeira vez.</p>`)}
-function busySheet(msg){openSheet('Importar reserva',`<div class="busy" role="status"><span class="spin" aria-hidden="true"></span><p id="busyMsg">${esc(msg)}</p></div>`)}
+function busySheet(msg){openSheet('Importar reserva',`<div class="busybox" role="status"><span class="spin" aria-hidden="true"></span><p id="busyMsg">${esc(msg)}</p></div>`)}
 async function importFiles(t,files){
  busySheet('Preparando…');const st=m=>{const e=$('#busyMsg');if(e)e.textContent=m};
  let items=[],errs=[],kinds=[];

@@ -292,8 +292,9 @@ button.row:active,a.row:active{background:var(--fill)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,200%);opacity:0;max-width:calc(100% - 32px);z-index:120;background:var(--brand);color:#fff;box-shadow:0 12px 28px -10px color-mix(in srgb,var(--brand) 60%,transparent);border-radius:999px;padding:11px 18px;font-size:15px;font-weight:600;transition:transform .45s var(--spring);display:flex;gap:8px;align-items:center}
 .toast.on{transform:translate(-50%,0);opacity:1}
 .toast{transition:transform .45s var(--spring),opacity .25s}
-.syncdot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);display:inline-block}
-.syncdot.ok{background:var(--moss)}.syncdot.busy{background:var(--sun)}.syncdot.err{background:var(--rose)}
+.syncdot{width:10px!important;height:10px!important;padding:0!important;margin:0;border-radius:50%;background:var(--ink-3);display:inline-block;flex:none;transition:background .3s}
+.syncdot.ok{background:var(--moss)}.syncdot.busy{background:var(--sun);animation:pulse 1s ease-in-out infinite}.syncdot.err{background:var(--rose)}
+@keyframes pulse{50%{opacity:.35}}
 
 @media (min-width:720px){.passes{grid-template-columns:1fr}.thead h1{font-size:44px}}
 @media (max-width:370px){.pname{font-size:23px}.pfeat{gap:10px}}
@@ -353,7 +354,7 @@ button.row:active,a.row:active{background:var(--fill)}
 
 /* ---------- importação ---------- */
 .fileover{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.busy{display:grid;justify-items:center;gap:14px;padding:46px 20px;text-align:center;color:var(--ink-2)}
+.busybox{display:grid;justify-items:center;gap:14px;padding:46px 20px;text-align:center;color:var(--ink-2)}
 .spin{width:38px;height:38px;border-radius:50%;border:3.5px solid var(--acc-t);border-top-color:var(--acc);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .rev{margin-bottom:18px}

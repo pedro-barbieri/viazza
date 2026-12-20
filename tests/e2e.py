@@ -107,6 +107,10 @@ async def main():
                 await pg.click('[data-act=closeSheet]'); await pg.wait_for_timeout(300)
                 # sincronização entre dois aparelhos com o Code.gs real
                 await pg.fill('[name=url]', GAS); await pg.fill('[name=token]', 'chave-de-teste'); await pg.click('[data-act=saveCfgBtn]'); await pg.wait_for_timeout(2000)
+                await go(pg, 't/t1/malas', 500)
+                for st in ['busy', 'ok', 'err']:
+                    sz = await pg.evaluate(f"(()=>{{const d=document.querySelector('.nav .syncdot');d.className='syncdot {st}';const r=d.getBoundingClientRect();return [r.width,r.height]}})()")
+                    check(sz[0] <= 12 and sz[1] <= 12, f'bolinha de sincronização mantém o tamanho no estado {st} ({sz})')
                 e2 = []; ctx2, pg2 = await page(b, 'light', 390, e2); await pg2.goto(U + '#/ajustes'); await pg2.wait_for_timeout(300)
                 await pg2.fill('[name=name]', 'Bruno'); await pg2.fill('[name=url]', GAS); await pg2.fill('[name=token]', 'chave-de-teste'); await pg2.click('[data-act=saveCfgBtn]'); await pg2.wait_for_timeout(2000)
                 check(await pg2.evaluate("Object.values(JSON.parse(localStorage['viazza:v1']).recs).filter(r=>r.coll==='exp'&&!r.del).length") == 1, 'segundo aparelho recebe o gasto')
