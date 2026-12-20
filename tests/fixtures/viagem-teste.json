@@ -1,0 +1,158 @@
+{
+ "app": "viazza",
+ "v": 2,
+ "records": [
+  {
+   "id": "t1",
+   "coll": "trip",
+   "trip": "t1",
+   "ts": 1,
+   "name": "Viagem de teste",
+   "dest": "Bariloche, Argentina",
+   "start": "2031-12-24",
+   "end": "2032-01-01",
+   "hue": 195,
+   "tz": "-03:00",
+   "loc": "ARS",
+   "rLoc": 285,
+   "rUsd": 5.8,
+   "cats": [
+    {
+     "id": "comida",
+     "name": "Alimentação",
+     "budget": 1000
+    },
+    {
+     "id": "outros",
+     "name": "Outros",
+     "budget": 500
+    }
+   ],
+   "lat": -41.13,
+   "lon": -71.31,
+   "country": "Argentina",
+   "cc": "AR",
+   "geoQ": "Bariloche, Argentina",
+   "scene": "lagos"
+  },
+  {
+   "id": "i1",
+   "coll": "item",
+   "trip": "t1",
+   "ts": 1,
+   "date": "2031-12-24",
+   "time": "14:50",
+   "title": "Voo AR 1269 · Rio (Galeão) → Buenos Aires (Aeroparque)",
+   "type": "flight",
+   "crit": 1,
+   "code": "ZZTEST",
+   "status": "ok",
+   "place": "",
+   "note": ""
+  },
+  {
+   "id": "i2",
+   "coll": "item",
+   "trip": "t1",
+   "ts": 1,
+   "date": "2031-12-25",
+   "time": "16:00",
+   "title": "Check-in no apartamento",
+   "type": "stay",
+   "crit": 0,
+   "code": "",
+   "status": "pend",
+   "place": "Rua de Teste 1",
+   "note": ""
+  },
+  {
+   "id": "l1",
+   "coll": "list",
+   "trip": "t1",
+   "ts": 1,
+   "title": "Documentos",
+   "order": 0
+  },
+  {
+   "id": "c1",
+   "coll": "check",
+   "trip": "t1",
+   "ts": 1,
+   "list": "l1",
+   "text": "Documento de identidade",
+   "order": 0,
+   "done": 0
+  },
+  {
+   "id": "c2",
+   "coll": "check",
+   "trip": "t1",
+   "ts": 1,
+   "list": "l1",
+   "text": "Seguro-viagem",
+   "order": 1,
+   "done": 0
+  },
+  {
+   "id": "p1",
+   "coll": "person",
+   "trip": "t1",
+   "ts": 1,
+   "name": "Ana Teste",
+   "doc": "RG",
+   "valid": "2031-01-01",
+   "note": "",
+   "order": 0
+  },
+  {
+   "id": "d1",
+   "coll": "day",
+   "trip": "t1",
+   "ts": 1,
+   "date": "2031-12-26",
+   "title": "Dia de passeio",
+   "drive": "",
+   "blocks": [
+    [
+     "09:00",
+     "Café"
+    ]
+   ],
+   "tips": "",
+   "rain": "",
+   "cost": ""
+  },
+  {
+   "id": "f1",
+   "coll": "info",
+   "trip": "t1",
+   "ts": 1,
+   "title": "Emergências",
+   "body": "911",
+   "order": 0
+  },
+  {
+   "id": "x1",
+   "coll": "trip",
+   "trip": "x1",
+   "ts": 1,
+   "name": "Praia antiga",
+   "dest": "Maceió, Brasil",
+   "start": "2024-01-10",
+   "end": "2024-01-15",
+   "hue": 195,
+   "tz": "-03:00",
+   "loc": "BRL",
+   "rLoc": 1,
+   "rUsd": 5.8,
+   "cats": [],
+   "lat": -9.66,
+   "lon": -35.73,
+   "country": "Brasil",
+   "cc": "BR",
+   "geoQ": "Maceió, Brasil",
+   "rating": 5,
+   "memo": "Ótima"
+  }
+ ]
+}

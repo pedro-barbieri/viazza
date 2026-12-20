@@ -5,7 +5,7 @@ import asyncio, functools, http.server, json, os, socket, subprocess, sys, threa
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True)
-FIX = os.path.join(HERE, 'fixtures', 'trip.viazza.json'); VOUCH = json.loads(subprocess.check_output(['node', '-e', f"console.log(JSON.stringify(require('{HERE}/fixtures/vouchers.cjs')))"]))
+FIX = os.path.join(HERE, 'fixtures', 'viagem-teste.json'); VOUCH = json.loads(subprocess.check_output(['node', '-e', f"console.log(JSON.stringify(require('{HERE}/fixtures/vouchers.cjs')))"]))
 def port():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
 WEB, GASP = port(), port()
