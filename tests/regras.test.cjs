@@ -43,7 +43,8 @@ ok(A[0].kind === 'conflito' && A[0].ids.join() === 'a,b', 'conflito de horário 
 ok(kinds.includes('voo') && A.find(x => x.kind === 'voo').ids.join() === 'f,c', 'pouco tempo depois do voo');
 ok(kinds.includes('distancia') && A.find(x => x.kind === 'distancia').ids.join() === 'd,e', 'deslocamento longo com pouco tempo (em linha reta)');
 ok(kinds.includes('chuva') && kinds.includes('pendente') && kinds.includes('orcamento') && kinds.includes('hospedagem'), 'chuva, pendência, orçamento e noite sem hospedagem');
-ok(A.filter(x => x.kind === 'semcodigo').map(x => x.ids[0]).sort().join() === 'c,s', 'reservas sem código');
+ok(!A.some(x => x.kind === 'semcodigo'), 'sem código só para voos e reservas confirmadas');
+ok(R.analyze([{ id: 'h', date: '2031-12-25', time: '16:00', type: 'stay', title: 'Hotel', status: 'ok' }]).some(x => x.kind === 'semcodigo'), 'hotel confirmado sem código gera dica');
 ok(Math.abs(R.km({ lat: -41.13, lon: -71.31 }, { lat: -34.6, lon: -58.38 }) - 1345) < 10, 'distância em linha reta Bariloche–Buenos Aires');
 let P = R.prep({ items: I, checks: { done: 5, total: 10 }, docs: 1, persons: 2 });
 ok(P.pct > 30 && P.pct < 80 && P.parts.length === 8, 'preparação parcial: ' + P.pct + '%');

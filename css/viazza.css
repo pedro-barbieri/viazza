@@ -760,3 +760,6 @@ body.dragging{overflow:hidden;-webkit-user-select:none;user-select:none}
 .prow .bar{margin-top:6px}
 .prow label.na{display:grid;place-items:center;padding-left:8px}
 @media (prefers-color-scheme:dark){.ivwarn{background:#3A2E14;color:#F5D79A}.ivwarn.alta{background:#3B1820;color:#F6B3BF}.pmap{background:#2a2a2a}}
+
+.s-sug{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1.3px var(--sep);font-weight:700}
+.dd.ivnote{display:block;white-space:pre-wrap;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset;line-clamp:unset}
