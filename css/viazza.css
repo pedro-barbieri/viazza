@@ -763,3 +763,59 @@ body.dragging{overflow:hidden;-webkit-user-select:none;user-select:none}
 
 .s-sug{background:transparent;color:var(--ink-2);box-shadow:inset 0 0 0 1.3px var(--sep);font-weight:700}
 .dd.ivnote{display:block;white-space:pre-wrap;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset;line-clamp:unset}
+
+/* ================= 4.3: folhas, navegação e tela inicial ================= */
+/* folha: arrastar para fechar, X no canto, Salvar fixo no fim */
+.sheet{touch-action:pan-y}
+.sheet .grab{width:42px;height:5px;margin:9px auto 2px;opacity:.45;cursor:grab}
+.sheet .sh{gap:12px;padding:6px 14px 12px 20px;cursor:grab}
+.sheet .sh h3{flex:1;min-width:0;font-size:19px;font-weight:800;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xbtn{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--fill);color:var(--ink-2);display:grid;place-items:center;cursor:pointer;transition:transform .2s var(--spring)}
+.xbtn svg.i{width:18px;height:18px;stroke-width:2.4}
+.xbtn:active{transform:scale(.9)}
+.sheet.has-foot{padding-bottom:0}
+.sheet .sf{position:sticky;bottom:0;z-index:3;margin-top:18px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 72%,transparent)}
+.sheet .sf .pbtn{width:100%;margin:0;min-height:54px;font-size:17px}
+/* item: realizado separado das ações */
+.donetog{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:var(--r-l);border:1.5px solid var(--sep);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.donetog .ck{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--ink-3);display:grid;place-items:center;color:transparent;transition:all .2s}
+.donetog .ck svg.i{width:18px;height:18px;stroke-width:2.6}
+.donetog .txt{display:grid;gap:1px}.donetog b{font-size:16px}.donetog .txt span{font-size:13px;color:var(--ink-2)}
+.donetog.on{border-color:var(--moss);background:var(--moss-t)}.donetog.on .ck{background:var(--moss);border-color:var(--moss);color:#fff}
+.ivacts{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* engrenagem com sinal da sincronização (só aparece quando há algo a ver) */
+.gearb{position:relative}
+.gearb .syncdot{position:absolute;top:6px;right:6px;width:9px!important;height:9px!important;box-shadow:0 0 0 2px var(--bg)}
+.gearb .syncdot.ok{opacity:0}
+/* tela inicial */
+.hello{margin:4px 0 18px}
+.hello .hi{margin:0 0 2px;font-size:15px;font-weight:700;color:var(--ink-2)}
+.hello h1{font-family:var(--ff-d);font-size:clamp(28px,8vw,34px);font-weight:650;letter-spacing:-.015em;line-height:1.08}
+.pass{cursor:pointer}
+.pass .pcover{position:absolute;inset:0;z-index:1;border-radius:var(--r-l)}
+.pass .plab{text-transform:none;letter-spacing:.01em;font-size:13px}
+.pfeat{display:grid;grid-template-columns:auto auto;justify-content:start;gap:8px 18px;margin:12px 0 4px}
+.pfeat span{font-size:12.5px}.pfeat b{font-size:14px}
+.pacts{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pacts a{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:99px;background:var(--acc-t);color:var(--acc);font-size:13px;font-weight:800;text-decoration:none}
+.pacts a svg.i{width:15px;height:15px}.pacts a i{font-style:normal;opacity:.75}
+.pacts a:active{transform:scale(.95)}
+.newtrip{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:14px 0 6px;padding:16px;border-radius:var(--r-l);border:2px dashed var(--sep);background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.newtrip .ni{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc-t);color:var(--acc);display:grid;place-items:center}
+.newtrip .txt{display:grid;gap:2px}.newtrip b{font-size:16px}.newtrip .txt span{font-size:13.5px;color:var(--ink-2);line-height:1.35}
+.thumb{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 14%,transparent)}
+a.foot{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink-2);font-size:14px;font-weight:600;padding:14px 0 6px}
+a.foot .syncdot.ok{opacity:1}
+/* passe: a área que abre a viagem fica atrás dos atalhos */
+.pass .pcover{z-index:0}
+.pass .pmain{position:relative;z-index:1;pointer-events:none}
+.pass .pstub{pointer-events:none}
+.pass .pacts,.pass .pacts a{pointer-events:auto}
+/* aviso: invisível não bloqueia toques; com Salvar no fim da folha, aparece acima dele */
+.toast{pointer-events:none}
+.toast.on{pointer-events:auto}
+body.sheet-foot .toast{bottom:calc(104px + env(safe-area-inset-bottom))}
+.ivby{margin:-4px 0 0;font-size:12.5px;color:var(--ink-3)}
+[name=token]+.chip{flex:none;margin-left:6px}
+.pfeat.one{display:flex;align-items:center;gap:10px;margin:12px 0 2px}.pfeat.one svg.i{width:22px;height:22px;flex:none;color:var(--acc)}.pfeat.one span{display:grid;gap:1px;font-size:13px;color:var(--ink-2)}.pfeat.one b{font-size:16px;color:var(--ink);white-space:nowrap}.pfeat.one i{font-style:normal}
+.pfeat.one{flex-wrap:nowrap}.pfeat.one span{grid-template-columns:1fr;min-width:0}.pfeat.one svg.i{grid-row:auto}.pfeat.one i{white-space:normal}

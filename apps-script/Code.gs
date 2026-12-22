@@ -12,7 +12,7 @@
  * 5. No Viazza, abra Ajustes e cole a URL e a chave. Faça o mesmo no celular da Yasmin.
  *
  * 6. (Backups automáticos) No editor, escolha a função "instalarBackups" na barra de cima e clique em Executar.
- *    Autorize. A partir daí, todo dia às 3h é feita uma cópia da aba "records" (as últimas 14 ficam guardadas
+ *    Autorize. A partir daí, todo dia às 3h é feita uma cópia da aba "records" (as últimas 7 ficam guardadas
  *    como abas ocultas "backup AAAA-MM-DD") e, aos domingos, uma cópia da planilha inteira na pasta "Viazza backups" do Drive.
  *
  * Para restaurar: em "restaurarBackup" troque a data pela do backup desejado e clique em Executar.
@@ -57,44 +57,53 @@ function rows_(sh) {
   return last > 1 ? sh.getRange(2, 1, last - 1, HEAD.length).getValues() : [];
 }
 
-/** Grava registros; vence o que tiver o ts mais recente. */
-function push_(sh, records) {
+/** Grava registros; vence o que tiver o ts mais recente.
+ *  Tudo em memória e gravado de uma vez (rápido mesmo com dezenas de alterações).
+ *  Se o mesmo id vier duas vezes no envio, fica a versão mais nova.
+ *  "now" é a hora do servidor usada em toda a sincronização (coluna srv). */
+function push_(sh, records, now) {
   const recs = (records || []).filter(r => r && typeof r.id === 'string' && r.coll);
   if (!recs.length) return { saved: 0, skipped: 0 };
-  const now = Date.now();
+  now = now || Date.now();
+  const data = rows_(sh);
   const index = {};
-  rows_(sh).forEach((r, i) => { index[r[0]] = { row: i + 2, ts: Number(r[3]) }; });
+  data.forEach((r, i) => { index[r[0]] = { dataIdx: i, ts: Number(r[3]) }; });
   const append = [];
-  let saved = 0, skipped = 0;
+  let saved = 0, skipped = 0, dirty = false;
   recs.forEach(r => {
     const json = JSON.stringify(r);
     if (json.length > MAX_CELL) { skipped++; return; }
-    const row = [r.id, r.trip || '', r.coll, Number(r.ts) || now, r.del ? 1 : 0, json, now];
+    const ts = Number(r.ts) || now;
+    const row = [r.id, r.trip || '', r.coll, ts, r.del ? 1 : 0, json, now];
     const cur = index[r.id];
-    if (!cur) { append.push(row); index[r.id] = { row: -1, ts: row[3] }; saved++; }
-    else if (row[3] >= cur.ts) {
-      if (cur.row > 0) sh.getRange(cur.row, 1, 1, HEAD.length).setValues([row]);
-      cur.ts = row[3]; saved++;
+    if (!cur) { index[r.id] = { appendIdx: append.length, ts: ts }; append.push(row); saved++; }
+    else if (ts >= cur.ts) {
+      if (cur.dataIdx !== undefined) { data[cur.dataIdx] = row; dirty = true; }
+      else { append[cur.appendIdx] = row; }
+      cur.ts = ts; saved++;
     }
   });
-  if (append.length) sh.getRange(sh.getLastRow() + 1, 1, append.length, HEAD.length).setValues(append);
+  if (dirty && data.length) sh.getRange(2, 1, data.length, HEAD.length).setValues(data);
+  if (append.length) sh.getRange(data.length + 2, 1, append.length, HEAD.length).setValues(append);
   return { saved: saved, skipped: skipped };
 }
 
-/** Devolve registros que chegaram ao servidor depois de "since" (hora do servidor). */
+/** Devolve registros que chegaram ao servidor depois de "since" (hora do servidor).
+ *  Linhas que não dá para ler são contadas em parseErrors, para facilitar a investigação. */
 function pull_(sh, since) {
   const out = [];
+  let parseErrors = 0;
   rows_(sh).forEach(r => {
     const srv = Number(r[6]) || Number(r[3]);
-    if (srv > since) { try { out.push(JSON.parse(r[5])); } catch (err) {} }
+    if (srv > since) { try { out.push(JSON.parse(r[5])); } catch (err) { parseErrors++; } }
   });
-  return out;
+  return { records: out, parseErrors: parseErrors };
 }
 
 /** GET serve só para testar se a URL está certa: .../exec?action=ping */
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.action === 'ping') return out_({ ok: true, app: 'viazza', v: 3 });
+  if (p.action === 'ping') return out_({ ok: true, app: 'viazza', v: 4 });
   return out_({ ok: false, error: 'use POST' });
 }
 
@@ -110,8 +119,8 @@ function doPost(e) {
     const sh = sheet_();
     const started = Date.now();
     const res = { ok: true, now: started };
-    if (body.action === 'push' || body.action === 'sync') Object.assign(res, push_(sh, body.records));
-    if (body.action === 'pull' || body.action === 'sync') res.records = pull_(sh, Number(body.since || 0));
+    if (body.action === 'push' || body.action === 'sync') Object.assign(res, push_(sh, body.records, started));
+    if (body.action === 'pull' || body.action === 'sync') { const p = pull_(sh, Number(body.since || 0)); res.records = p.records; if (p.parseErrors) res.parseErrors = p.parseErrors; }
     return out_(res);
   } finally {
     lock.releaseLock();
@@ -130,25 +139,42 @@ function photoFolder_(trip) {
   const name = safeName_(trip || 'geral', 60);
   const f = root.getFoldersByName(name); return f.hasNext() ? f.next() : root.createFolder(name);
 }
+const PHOTO_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+/** Só aceita arquivos da pasta "Viazza fotos" (ou de uma subpasta dela). */
+function inPhotoFolder_(file) {
+  const ps = file.getParents();
+  while (ps.hasNext()) {
+    const p = ps.next();
+    if (p.getName() === 'Viazza fotos') return true;
+    const gp = p.getParents();
+    while (gp.hasNext()) { if (gp.next().getName() === 'Viazza fotos') return true; }
+  }
+  return false;
+}
+function photoFile_(fileId) {
+  const file = DriveApp.getFileById(String(fileId || ''));
+  if (!inPhotoFolder_(file)) throw new Error('arquivo fora da pasta Viazza fotos');
+  return file;
+}
 function photo_(body) {
   if (body.action === 'photoPut') {
     const data = String(body.data || ''); if (!data || data.length > PHOTO_MAX) return { ok: false, error: 'foto grande demais' };
-    const mime = ['image/jpeg', 'image/png', 'image/webp'].indexOf(body.mime) >= 0 ? body.mime : 'image/jpeg';
+    const mime = PHOTO_EXT[body.mime] ? body.mime : 'image/jpeg';
     const id = safeName_(body.id || ('f' + Date.now()), 40);
-    const blob = Utilities.newBlob(Utilities.base64Decode(data), mime, id + '.jpg');
+    const blob = Utilities.newBlob(Utilities.base64Decode(data), mime, id + PHOTO_EXT[mime]);
     const file = photoFolder_(body.trip).createFile(blob);
     return { ok: true, fileId: file.getId() };
   }
   if (body.action === 'photoGet') {
-    const file = DriveApp.getFileById(String(body.fileId || ''));
-    const b = file.getBlob(); return { ok: true, mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
+    const b = photoFile_(body.fileId).getBlob();
+    return { ok: true, mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
   }
-  if (body.action === 'photoDel') { try { DriveApp.getFileById(String(body.fileId || '')).setTrashed(true); } catch (e) {} return { ok: true }; }
+  if (body.action === 'photoDel') { try { photoFile_(body.fileId).setTrashed(true); } catch (e) {} return { ok: true }; }
   return { ok: false, error: 'ação desconhecida' };
 }
 
 /* ================= BACKUPS ================= */
-const BACKUP_KEEP = 14;
+const BACKUP_KEEP = 7;
 const TZ = 'America/Sao_Paulo';
 
 /** Rode uma vez no editor: cria o gatilho diário e já faz o primeiro backup. */
@@ -158,7 +184,7 @@ function instalarBackups() {
   backupDiario();
 }
 
-/** Copia a aba de dados para uma aba oculta datada e mantém as últimas 14. Aos domingos, copia a planilha no Drive. */
+/** Copia a aba de dados para uma aba oculta datada e mantém as últimas 7. Aos domingos, copia a planilha no Drive. */
 function backupDiario() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
@@ -171,7 +197,7 @@ function backupDiario() {
     ss.getSheets().filter(s => s.getName().indexOf('backup ') === 0 && s.getName().length === 17)
       .sort((a, b) => b.getName().localeCompare(a.getName()))
       .slice(BACKUP_KEEP).forEach(s => ss.deleteSheet(s));
-    if (new Date().getDay() === 0) {
+    if (Utilities.formatDate(new Date(), TZ, 'u') === '7') { // domingo no fuso de Brasília
       const it = DriveApp.getFoldersByName('Viazza backups');
       const folder = it.hasNext() ? it.next() : DriveApp.createFolder('Viazza backups');
       DriveApp.getFileById(ss.getId()).makeCopy('Viazza ' + Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), folder);

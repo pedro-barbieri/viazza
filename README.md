@@ -94,3 +94,11 @@ O repositório é público e **não contém dados pessoais**. Reservas, códigos
 - **Mapa próprio e leve** (`js/mapa.js`): mapa base do OpenStreetMap (com o crédito exigido), arrastar, pinça, zoom e pins; sem bibliotecas externas.
 - **De olho na viagem:** horários que se sobrepõem, pouco tempo depois de um voo, deslocamento longo com pouco tempo, chuva prevista em dia de passeio ao ar livre, reservas pendentes ou sem código, noite sem hospedagem e categoria acima do orçamento. Aparece na aba Agora, no item do roteiro e no cartão do item.
 - **Índice de preparação:** pondera passagens, hospedagem e documentos mais que passeios; cada parte pode ser marcada como "não se aplica".
+
+## Versão 4.4: navegação, tela inicial e servidor mais robusto
+- **Folhas:** fecham arrastando para baixo, tocando fora, pelo X ou pelo gesto de voltar. O botão Salvar fica fixo no fim. Se houver alteração não salva, o app pergunta antes de descartar.
+- **Cartão do item:** "Marcar como realizado" separado das ações (antes parecia o "Feito" de salvar). Mostra quem alterou por último e quando.
+- **Ajustes:** "Ajustes do app" (sincronização, tema, backups) e "Ajustes da viagem" (com "Importar arquivo"). A engrenagem só mostra um sinal quando a sincronização tem problema; o rodapé da tela inicial mostra a última sincronização e o que falta enviar.
+- **Tela inicial:** título conforme a próxima viagem, passe com atalhos (Roteiro, Carteira, Malas; perto e durante a viagem: Roteiro de hoje, Gastos, Carteira), outras viagens planejadas e um cartão para planejar mais uma.
+- **Correções:** o aviso invisível bloqueava toques na parte de baixo da tela; "Quem pagou" do gasto era trocado pelo nome de quem editou; a chave da sincronização fica escondida em Ajustes.
+- **Servidor (Code.gs v4):** gravação em lote; o mesmo registro duas vezes no envio fica com a versão mais nova; horário do servidor único na sincronização (o celular não recebe de volta o que acabou de mandar); fotos só da pasta "Viazza fotos" e com a extensão certa; contagem de registros ilegíveis; domingo calculado no fuso de Brasília; 7 backups diários na planilha.
